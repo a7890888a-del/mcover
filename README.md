@@ -11,7 +11,22 @@
 
 ![示例](static/examples/style_7.webp)
 
-## 快速开始（Docker Compose）
+## 一键安装（推荐）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xiguazhu1998/mcover/main/install.sh | bash
+```
+
+脚本会检查 Docker / Compose、下载仓库、构建并启动，默认装到 `~/mcover`、端口 `8031`。可以覆盖：
+
+```bash
+MCOVER_DIR=/opt/mcover MCOVER_PORT=8080 \
+  curl -fsSL https://raw.githubusercontent.com/xiguazhu1998/mcover/main/install.sh | bash
+```
+
+打开 `http://<主机IP>:8031`。
+
+## 手动 Docker Compose
 
 ```bash
 git clone https://github.com/xiguazhu1998/mcover.git
@@ -19,7 +34,14 @@ cd mcover
 docker compose up -d --build
 ```
 
-打开 `http://<主机IP>:8031`。
+## 只要一个 compose 文件（不克隆仓库）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xiguazhu1998/mcover/main/docker-compose.remote.yml -o compose.yml
+docker compose -f compose.yml up -d --build
+```
+
+远程 compose 用 GitHub 源码作为构建上下文，BuildKit 会自己拉代码，效果和本地 clone 一样。
 
 ## 或者用 Docker 直接跑
 
@@ -29,6 +51,8 @@ cd mcover
 docker build -t mcover .
 docker run -d --name mcover -p 8031:8031 --restart unless-stopped mcover
 ```
+
+三个环境变量：`MCOVER_DIR`（安装目录）、`MCOVER_PORT`（宿主端口）、`MCOVER_REPO`（自定义仓库地址）。
 
 镜像基于 `python:3.12-alpine`，已内置 ffmpeg（GIF 编码用），不需要额外装依赖。
 

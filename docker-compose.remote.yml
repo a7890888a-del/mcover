@@ -1,0 +1,13 @@
+# 不克隆仓库，直接用 GitHub 上的源码构建
+# 用法：docker compose -f docker-compose.remote.yml up -d --build
+services:
+  mcover:
+    build:
+      context: https://github.com/xiguazhu1998/mcover.git
+    image: mcover:latest
+    container_name: mcover
+    ports:
+      - "${MCOVER_PORT:-8031}:8031"
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}

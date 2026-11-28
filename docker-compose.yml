@@ -4,7 +4,7 @@ services:
     image: mcover:latest
     container_name: mcover
     ports:
-      - "8031:8031"
+      - "${MCOVER_PORT:-8031}:8031"
     restart: unless-stopped
     environment:
-      - TZ=Asia/Shanghai
+      - TZ=${TZ:-Asia/Shanghai}
