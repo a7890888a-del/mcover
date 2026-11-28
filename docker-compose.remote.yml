@@ -4,6 +4,8 @@ services:
   mcover:
     build:
       context: https://github.com/xiguazhu1998/mcover.git
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
     image: mcover:latest
     container_name: ${MCOVER_NAME:-mcover}
     ports:

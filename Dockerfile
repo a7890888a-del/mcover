@@ -1,3 +1,5 @@
+FROM mwader/static-ffmpeg:latest AS ffmpeg
+
 FROM python:3.12-alpine
 
 ENV PYTHONUNBUFFERED=1 \
@@ -5,13 +7,15 @@ ENV PYTHONUNBUFFERED=1 \
     TZ=Asia/Shanghai \
     FONT_DIR=/app/fonts
 
-RUN apk add --no-cache ffmpeg tzdata \
- && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
- && echo "Asia/Shanghai" > /etc/timezone
+# 国内网络可传 --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
+ARG PIP_INDEX_URL=https://pypi.org/simple
+
+COPY --from=ffmpeg /ffmpeg /usr/local/bin/ffmpeg
+COPY --from=ffmpeg /ffprobe /usr/local/bin/ffprobe
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -i "${PIP_INDEX_URL}" -r requirements.txt
 
 COPY mcover ./mcover
 COPY fonts ./fonts

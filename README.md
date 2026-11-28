@@ -54,7 +54,11 @@ docker run -d --name mcover -p 8031:8031 --restart unless-stopped mcover
 
 三个环境变量：`MCOVER_DIR`（安装目录）、`MCOVER_PORT`（宿主端口）、`MCOVER_REPO`（自定义仓库地址）。
 
-镜像基于 `python:3.12-alpine`，已内置 ffmpeg（GIF 编码用），不需要额外装依赖。
+镜像基于 `python:3.12-alpine`，ffmpeg 用静态版本一起打包（GIF 编码用），不需要额外装依赖。国内网络构建慢时可以指定 PyPI 镜像：
+
+```bash
+PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ docker compose build
+```
 
 ## 本机直接跑（可选）
 
