@@ -5,7 +5,7 @@ services:
     build:
       context: https://github.com/xiguazhu1998/mcover.git
     image: mcover:latest
-    container_name: mcover
+    container_name: ${MCOVER_NAME:-mcover}
     ports:
       - "${MCOVER_PORT:-8031}:8031"
     restart: unless-stopped

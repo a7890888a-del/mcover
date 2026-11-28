@@ -5,6 +5,7 @@ set -euo pipefail
 REPO="${MCOVER_REPO:-https://github.com/xiguazhu1998/mcover.git}"
 DIR="${MCOVER_DIR:-$HOME/mcover}"
 PORT="${MCOVER_PORT:-8031}"
+NAME="${MCOVER_NAME:-mcover}"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "未找到 docker，请先安装 Docker。" >&2
@@ -39,6 +40,7 @@ fi
 
 cd "$DIR"
 export MCOVER_PORT="$PORT"
+export MCOVER_NAME="$NAME"
 echo "==> 构建并启动（首次需要下载依赖和构建镜像，几分钟）"
 $COMPOSE up -d --build
 
@@ -46,5 +48,5 @@ HOST_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
 [ -n "${HOST_IP:-}" ] || HOST_IP="<本机IP>"
 echo
 echo "mcover 已启动： http://${HOST_IP}:${PORT}"
-echo "查看日志： docker logs -f mcover"
+echo "查看日志： docker logs -f ${NAME}"
 echo "停止： cd $DIR && $COMPOSE down"
