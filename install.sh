@@ -11,6 +11,10 @@ if ! command -v docker >/dev/null 2>&1; then
   echo "未找到 docker，请先安装 Docker。" >&2
   exit 1
 fi
+if ! docker info >/dev/null 2>&1; then
+  echo "当前用户没有 Docker 权限：请用 sudo 运行，或把用户加入 docker 组。" >&2
+  exit 1
+fi
 
 COMPOSE=""
 if docker compose version >/dev/null 2>&1; then
