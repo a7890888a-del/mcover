@@ -1,0 +1,10 @@
+services:
+  mcover:
+    build: .
+    image: mcover:latest
+    container_name: mcover
+    ports:
+      - "8031:8031"
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai

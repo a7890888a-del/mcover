@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动态封面工坊 · 独立版</title>
+<style>
+:root{
+  --bg:#0e1013; --panel:#16191d; --panel2:#1d2126; --line:#2a2f36;
+  --text:#e9edf1; --muted:#8b949e; --mint:#58dda3; --mint-dim:#2b6b52;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(88,221,163,.08), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(88,140,221,.07), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+header{
+  display:flex;align-items:baseline;gap:12px;padding:22px 28px 6px;
+}
+header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.02em}
+header .sub{color:var(--muted);font-size:12.5px}
+header .badge{
+  margin-left:auto;font-size:11.5px;color:var(--mint);
+  border:1px solid var(--mint-dim);border-radius:999px;padding:3px 10px;background:rgba(88,221,163,.06)
+}
+main{
+  display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;
+  padding:16px 28px 32px;max-width:1440px;margin:0 auto;
+}
+@media(max-width:960px){main{grid-template-columns:1fr}header{padding:18px 16px 0}main{padding:12px 16px 28px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.panel h2{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin:0 0 10px}
+.panel + .panel{margin-top:14px}
+label.field{display:block;margin-bottom:12px}
+label.field span{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+input[type=text],input[type=password],input[type=number],input[type=email],select{
+  width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+  color:var(--text);padding:9px 11px;font-size:14px;outline:none;transition:border-color .15s;
+  -webkit-appearance:none;appearance:none
+}
+input[type=text]:focus,input[type=password]:focus,input[type=number]:focus,input[type=email]:focus,select:focus{border-color:var(--mint-dim)}
+input::placeholder{color:#5b646e}
+input[type=password]{letter-spacing:.06em}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.style{
+  position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  cursor:pointer;background:var(--panel2);transition:border-color .15s, transform .1s
+}
+.style:hover{transform:translateY(-1px)}
+.style img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.9}
+.style .name{
+  position:absolute;left:0;right:0;bottom:0;padding:12px 7px 5px;font-size:11.5px;
+  background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff
+}
+.style.sel{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint) inset}
+.style.sel .name{color:var(--mint)}
+.hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.45}
+.drop{
+  border:1px dashed #39414a;border-radius:10px;padding:14px;text-align:center;color:var(--muted);
+  cursor:pointer;transition:border-color .15s,background .15s;font-size:12.5px
+}
+.drop:hover,.drop.over{border-color:var(--mint);background:rgba(88,221,163,.05);color:var(--text)}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.thumbs .t{position:relative;width:46px;height:64px;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+.thumbs .t img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .t b{
+  position:absolute;top:1px;left:1px;background:rgba(0,0,0,.6);color:#fff;font-size:9px;
+  border-radius:3px;padding:0 4px;font-weight:500
+}
+.switch{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.switch input{display:none}
+.switch .track{width:38px;height:22px;border-radius:999px;background:#333a42;position:relative;transition:background .15s;flex:none}
+.switch .track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked + .track{background:var(--mint-dim)}
+.switch input:checked + .track::after{transform:translateX(16px);background:var(--mint)}
+.switch .lbl{font-size:13px}
+.switch .sub{font-size:11.5px;color:var(--muted)}
+button.primary{
+  width:100%;border:0;border-radius:10px;padding:12px;font-size:14.5px;font-weight:600;
+  background:var(--mint);color:#08130e;cursor:pointer;transition:filter .15s,opacity .15s
+}
+button.primary:hover{filter:brightness(1.06)}
+button.primary:disabled{opacity:.55;cursor:wait}
+button.ghost{
+  width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+  border-radius:9px;padding:9px 10px;font-size:13px;cursor:pointer;transition:border-color .15s
+}
+button.ghost:hover{border-color:var(--mint-dim)}
+button.ghost:disabled{opacity:.55;cursor:wait}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{
+  flex:1;border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+  border-radius:8px;padding:7px;font-size:12.5px;cursor:pointer
+}
+.seg button.on{border-color:var(--mint);color:var(--mint);background:rgba(88,221,163,.07)}
+.stage{
+  min-height:420px;display:flex;flex-direction:column;gap:14px
+}
+.stage .frame{
+  flex:1;display:flex;align-items:center;justify-content:center;min-height:320px;
+  background:repeating-conic-gradient(#15181c 0% 25%, #121418 0% 50%) 50%/22px 22px;
+  border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative
+}
+.stage .frame img{max-width:100%;max-height:min(62vh,640px);display:block}
+.stage .empty{color:#5b646e;font-size:13px;text-align:center;padding:30px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.meta .pill{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.meta a{margin-left:auto;color:var(--mint);text-decoration:none;font-weight:600}
+.spinner{
+  width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.15);
+  border-top-color:var(--mint);animation:spin .8s linear infinite
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{color:#ff8f8f;font-size:12.5px;white-space:pre-wrap}
+details.adv{margin-top:4px}
+details.adv summary{cursor:pointer;color:var(--muted);font-size:12px}
+details.adv .row{margin-top:10px}
+.foot{color:#5b646e;font-size:11.5px;padding:0 28px 26px;max-width:1440px;margin:0 auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>动态封面工坊</h1>
+  <span class="sub">独立 Web 版 · 上传素材直接出图，不需要 MoviePilot</span>
+  <span class="badge" id="health">检测中…</span>
+</header>
+
+<main>
+  <section>
+    <div class="panel">
+      <h2>标题</h2>
+      <label class="field"><span>主标题</span><input type="text" id="title" value="我的影视库" placeholder="我的影视库"></label>
+      <label class="field" style="margin-bottom:0"><span>副标题</span><input type="text" id="subtitle" value="" placeholder="共 42 部影片（可留空）"></label>
+    </div>
+
+    <div class="panel">
+      <h2>风格</h2>
+      <div class="styles" id="styles"></div>
+      <div class="hint" id="styleHint"></div>
+    </div>
+
+    <div class="panel">
+      <h2>字体</h2>
+      <div class="row">
+        <label class="field" style="margin:0"><span>主标题字体</span>
+          <select id="mainFont"><option value="">跟随风格</option></select>
+        </label>
+        <label class="field" style="margin:0"><span>副标题字体</span>
+          <select id="subFont"><option value="">跟随风格</option></select>
+        </label>
+      </div>
+      <label class="field" style="margin:10px 0 4px"><span>字号缩放 <b id="fontScaleValue" style="color:var(--mint)">100%</b></span>
+        <input type="range" id="fontScale" min="70" max="160" step="5" value="100" style="width:100%;accent-color:var(--mint)">
+      </label>
+      <div class="hint" id="fontHint">选「跟随风格」用每款风格的默认字体；西文字体配中文标题会自动换字。</div>
+      <img id="fontPreview" alt="字体预览" style="width:100%;border-radius:8px;border:1px solid var(--line);display:block;margin-top:10px">
+    </div>
+
+    <div class="panel">
+      <h2>素材</h2>
+      <div class="drop" id="posterDrop">点击选择海报（可多选，竖版效果最好）</div>
+      <input type="file" id="posterInput" accept="image/*" multiple hidden>
+      <div class="thumbs" id="posterThumbs"></div>
+      <div class="hint"><a href="#" id="useSample" style="color:var(--mint)">没有素材？用仓库示例图试一下</a>　连了 Emby 就不用传，直接用库里的海报。</div>
+      <div style="height:10px"></div>
+      <div class="drop" id="backdropDrop">可选：横版背景图（按顺序与海报配对）</div>
+      <input type="file" id="backdropInput" accept="image/*" multiple hidden>
+      <div class="thumbs" id="backdropThumbs"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Emby / Jellyfin</h2>
+      <div class="hint" style="margin:-2px 0 10px">填你自己的服务器，凭据不落库。地址要能被本站访问：外网 Emby 填公网域名，`192.168.x.x` 只有同一局域网能连。</div>
+      <label class="field"><span>服务器地址</span><input type="text" id="embyUrl" placeholder="http://192.168.1.10:8096"></label>
+      <div class="seg" id="authMode">
+        <button type="button" data-mode="key" class="on">API Key</button>
+        <button type="button" data-mode="pwd">账号密码</button>
+      </div>
+      <div id="keyFields">
+        <label class="field"><span>API Key</span><input type="password" id="embyKey" placeholder="Emby → 设置 → 高级 → API 密钥"></label>
+      </div>
+      <div id="pwdFields" hidden>
+        <div class="row">
+          <label class="field"><span>用户名</span><input type="text" id="embyUser" autocomplete="username"></label>
+          <label class="field"><span>密码</span><input type="password" id="embyPass" autocomplete="current-password"></label>
+        </div>
+      </div>
+      <div class="switch" style="margin:10px 0 6px">
+        <input type="checkbox" id="rememberMe" checked>
+        <label for="rememberMe" class="track"></label>
+        <div>
+          <div class="lbl">记住服务器和账号</div>
+          <div class="sub">明文存在本机浏览器，公共设备别勾</div>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="ghost" id="embyConnect">连接</button>
+        <select id="librarySelect"><option value="">— 先连接 —</option></select>
+      </div>
+      <div class="switch" style="margin:12px 0 4px">
+        <input type="checkbox" id="embyUpload" checked>
+        <label for="embyUpload" class="track"></label>
+        <div>
+          <div class="lbl">直接写回媒体库封面</div>
+          <div class="sub">从库里挑素材生成，上传替换库封面</div>
+        </div>
+      </div>
+      <div class="hint" id="embyHint">连上后选媒体库；主标题留空就用库名　<a href="#" id="forget" style="color:var(--mint)">忘记已保存</a>　<a href="#" id="copyConfig" style="color:var(--mint)">复制配置链接</a></div>
+    </div>
+
+    <div class="panel">
+      <h2>输出</h2>
+      <div class="switch">
+        <input type="checkbox" id="animated">
+        <label for="animated" class="track"></label>
+        <div>
+          <div class="lbl">动态 GIF</div>
+          <div class="sub">逐帧渲染，需要 ffmpeg</div>
+        </div>
+      </div>
+      <div class="row">
+        <label class="field" style="margin:0"><span>静态分辨率</span>
+          <select id="staticSize">
+            <option value="1920x1080" selected>1920 × 1080</option>
+            <option value="1280x720">1280 × 720</option>
+            <option value="2560x1440">2560 × 1440</option>
+            <option value="3840x2160">3840 × 2160</option>
+          </select>
+        </label>
+        <label class="field" style="margin:0"><span>GIF 分辨率</span>
+          <select id="gifSize">
+            <option value="400x225" selected>400 × 225</option>
+            <option value="320x180">320 × 180</option>
+            <option value="480x270">480 × 270</option>
+            <option value="640x360">640 × 360</option>
+          </select>
+        </label>
+      </div>
+      <details class="adv">
+        <summary>高级：文字与动图参数</summary>
+        <div class="row">
+          <label class="field"><span>主标题字号</span><input type="text" id="ovMainSize" placeholder="跟随风格"></label>
+          <label class="field"><span>副标题字号</span><input type="text" id="ovSubSize" placeholder="跟随风格"></label>
+          <label class="field"><span>标题上移/下移</span><input type="text" id="ovOffsetY" placeholder="跟随风格"></label>
+          <label class="field"><span>GIF 时长（秒）</span><input type="text" id="ovDuration" placeholder="12"></label>
+          <label class="field"><span>GIF 帧率</span><input type="text" id="ovFps" placeholder="15"></label>
+        </div>
+      </details>
+      <div style="height:14px"></div>
+      <button class="primary" id="go">生成封面</button>
+      <button class="ghost" id="preview" style="margin-top:8px">生成预览（不写回）</button>
+      <button class="ghost" id="applyAll" style="margin-top:8px">一键应用到全部媒体库</button>
+      <div id="applyBox" style="display:none;margin-top:10px">
+        <div class="hint" id="applySummary"></div>
+        <div id="applyList" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;margin-top:6px"></div>
+        <button class="ghost" id="cancelApply" style="margin-top:8px;display:none">取消任务</button>
+      </div>
+      <div class="hint" id="status"></div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="frame" id="frame">
+      <div class="empty" id="empty">选好风格、传上素材，点「生成封面」<br>静态图几秒，GIF 视分辨率而定</div>
+    </div>
+    <div class="meta">
+      <span class="pill" id="mStyle">—</span>
+      <span class="pill" id="mSize">—</span>
+      <span class="pill" id="mTime">—</span>
+      <a id="download" href="#" download style="display:none">下载图片 ↓</a>
+    </div>
+  </section>
+</main>
+<div class="foot">渲染内核来自 wio-ki/MoviePilot-Plugins 的「动态封面工坊」，已剥离 MoviePilot 依赖。素材只在本机处理，不上传第三方。</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let styles = [];
+let selected = 1;
+let posters = [];   // {data, name}
+let backdrops = [];
+
+const healthEl = $('#health');
+fetch('/api/health').then(r => r.json()).then(h => {
+  healthEl.textContent = h.ffmpeg ? `12 款风格 · GIF 可用` : `12 款风格 · 无 ffmpeg`;
+  if (!h.ffmpeg) healthEl.style.color = '#e0b25a';
+});
+
+fetch('/api/styles').then(r => r.json()).then(d => {
+  styles = d.styles;
+  const box = $('#styles');
+  box.innerHTML = '';
+  styles.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'style' + (s.index === selected ? ' sel' : '');
+    el.innerHTML = `<img src="${s.thumb}" alt="${s.name}"><div class="name">${s.index}. ${s.name}</div>`;
+    el.onclick = () => {
+      selected = s.index;
+      [...box.children].forEach(c => c.classList.remove('sel'));
+      el.classList.add('sel');
+      updateHint();
+    };
+    box.appendChild(el);
+  });
+  updateHint();
+});
+
+function updateHint() {
+  const s = styles.find(x => x.index === selected);
+  if (!s) return;
+  const need = s.slots;
+  $('#styleHint').textContent = s.desc + `　需要 ${need} 组素材，不足会自动循环。` +
+    (s.poster ? ' 这款完整保留竖版海报。' : ' 这款优先用横版背景图。');
+  updateFontPreview();
+}
+
+let fontList = [];
+let savedFonts = {};
+try { savedFonts = JSON.parse(localStorage.getItem('mcover.fonts') || '{}') || {}; } catch (e) { savedFonts = {}; }
+const mainFontSelect = $('#mainFont'), subFontSelect = $('#subFont');
+const fontScale = $('#fontScale'), fontScaleValue = $('#fontScaleValue');
+if (savedFonts.scale) {
+  fontScale.value = savedFonts.scale;
+}
+fontScaleValue.textContent = fontScale.value + '%';
+function fillFontSelect(select, chosen) {
+  select.innerHTML = '<option value="">跟随风格</option>' + fontList.map(item =>
+    `<option value="${item.key}">${item.label}${item.cjk ? '' : ' · 西文'}</option>`).join('');
+  if (chosen) select.value = chosen;
+  if (!select.value) select.value = '';
+}
+fetch('/api/fonts').then(r => r.json()).then(d => {
+  fontList = d.fonts || [];
+  fillFontSelect(mainFontSelect, savedFonts.main);
+  fillFontSelect(subFontSelect, savedFonts.sub);
+  updateFontPreview();
+}).catch(() => {});
+
+function fontIsCjk(key) {
+  const item = fontList.find(entry => entry.key === key);
+  return item ? item.cjk : true;
+}
+function persistFonts() {
+  try {
+    localStorage.setItem('mcover.fonts', JSON.stringify({
+      main: mainFontSelect.value, sub: subFontSelect.value, scale: Number(fontScale.value) || 100
+    }));
+  } catch (e) {}
+}
+let previewTimer = null;
+function updateFontPreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    const hasCjk = /[\u2e80-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test($('#title').value || '');
+    const chosen = mainFontSelect.value;
+    if (chosen && hasCjk && !fontIsCjk(chosen)) {
+      const label = (fontList.find(entry => entry.key === chosen) || {}).label || chosen;
+      $('#fontHint').innerHTML = `<span style="color:#e0b25a">「${label}」不含中文，中文标题会换成回退字体</span>`;
+    } else {
+      $('#fontHint').textContent = '选「跟随风格」用每款风格的默认字体；西文字体配中文标题会自动换字。';
+    }
+    const params = new URLSearchParams({
+      style: selected,
+      main_font: mainFontSelect.value,
+      sub_font: subFontSelect.value,
+      text: $('#title').value || '我的影视库',
+      subtitle: $('#subtitle').value || '',
+      scale: (Number(fontScale.value) || 100) / 100
+    });
+    $('#fontPreview').src = '/api/font-preview?' + params.toString();
+  }, 250);
+}
+mainFontSelect.onchange = () => { persistFonts(); updateFontPreview(); };
+subFontSelect.onchange = () => { persistFonts(); updateFontPreview(); };
+fontScale.addEventListener('input', () => {
+  fontScaleValue.textContent = fontScale.value + '%';
+  persistFonts();
+  updateFontPreview();
+});
+$('#title').addEventListener('input', updateFontPreview);
+$('#subtitle').addEventListener('input', updateFontPreview);
+
+function readFiles(fileList, target, thumbsEl, mark) {
+  [...fileList].forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      target.push({data: reader.result, name: file.name});
+      const t = document.createElement('div');
+      t.className = 't';
+      t.innerHTML = `<img src="${reader.result}" title="${file.name}"><b>${target.length}</b>`;
+      t.title = '点击移除';
+      t.onclick = () => {
+        const idx = [...thumbsEl.children].indexOf(t);
+        target.splice(idx, 1);
+        t.remove();
+        [...thumbsEl.children].forEach((c, i) => c.querySelector('b').textContent = i + 1);
+      };
+      thumbsEl.appendChild(t);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+$('#useSample').onclick = async (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  $('#status').textContent = '正在载入示例素材…';
+  const box = $('#posterThumbs');
+  for (const n of [5, 6, 7]) {
+    try {
+      const blob = await (await fetch(`/static/examples/style_${n}.webp`)).blob();
+      const data = await new Promise(resolve => {
+        const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob);
+      });
+      posters.push({data, name: `example_${n}`});
+      const t = document.createElement('div');
+      t.className = 't';
+      t.innerHTML = `<img src="${data}"><b>${posters.length}</b>`;
+      t.title = '点击移除';
+      t.onclick = () => {
+        const idx = [...box.children].indexOf(t);
+        posters.splice(idx, 1);
+        t.remove();
+        [...box.children].forEach((c, i) => c.querySelector('b').textContent = i + 1);
+      };
+      box.appendChild(t);
+    } catch (err) { /* 示例图缺失就跳过 */ }
+  }
+  $('#status').textContent = posters.length ? '示例素材已就绪，选风格直接生成' : '示例素材载入失败';
+};
+
+$('#posterDrop').onclick = () => $('#posterInput').click();
+$('#backdropDrop').onclick = () => $('#backdropInput').click();
+$('#posterInput').onchange = e => readFiles(e.target.files, posters, $('#posterThumbs'), 'P');
+$('#backdropInput').onchange = e => readFiles(e.target.files, backdrops, $('#backdropThumbs'), 'B');
+
+['posterDrop', 'backdropDrop'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('over'));
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('over');
+    const input = id === 'posterDrop' ? $('#posterInput') : $('#backdropInput');
+    const target = id === 'posterDrop' ? posters : backdrops;
+    const box = id === 'posterDrop' ? $('#posterThumbs') : $('#backdropThumbs');
+    readFiles(e.dataTransfer.files, target, box);
+  });
+});
+
+function num(id) {
+  const v = document.getElementById(id).value.trim();
+  if (!v) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+const embyUrl = $('#embyUrl'), embyKey = $('#embyKey'), embyUser = $('#embyUser');
+const embyPass = $('#embyPass'), librarySelect = $('#librarySelect');
+const rememberBox = $('#rememberMe');
+let embyToken = '';
+let authMode = 'key';
+function b64encodeText(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+  return btoa(binary);
+}
+function b64decodeText(value) {
+  const binary = atob(value);
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+function readStoredConfig() {
+  try {
+    const match = location.hash.match(/[#&]cfg=([^&]+)/);
+    if (match) {
+      const parsed = JSON.parse(b64decodeText(decodeURIComponent(match[1])));
+      history.replaceState(null, '', location.pathname + location.search);
+      if (parsed && parsed.url) return parsed;
+    }
+  } catch (e) {}
+  try {
+    const local = JSON.parse(localStorage.getItem('mcover.emby') || '{}');
+    if (local && local.url) return local;
+  } catch (e) {}
+  try {
+    const hit = document.cookie.split('; ').find(item => item.startsWith('mcover_emby='));
+    if (hit) return JSON.parse(b64decodeText(decodeURIComponent(hit.slice('mcover_emby='.length))));
+  } catch (e) {}
+  return {};
+}
+let saved = readStoredConfig();
+const deviceId = (() => {
+  try {
+    const stored = sessionStorage.getItem('mcover.device');
+    if (stored) return stored;
+    const id = 'mcover-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16));
+    sessionStorage.setItem('mcover.device', id);
+    return id;
+  } catch (e) { return 'mcover-web'; }
+})();
+function setAuthMode(mode) {
+  authMode = mode === 'pwd' ? 'pwd' : 'key';
+  [...$('#authMode').children].forEach(item => item.classList.toggle('on', item.dataset.mode === authMode));
+  $('#keyFields').hidden = authMode !== 'key';
+  $('#pwdFields').hidden = authMode !== 'pwd';
+}
+(function restoreEmby() {
+  try {
+    embyUrl.value = saved.url || sessionStorage.getItem('mcover.embyUrl') || '';
+    embyKey.value = saved.key || '';
+    embyUser.value = saved.user || '';
+    embyPass.value = saved.pass || '';
+    embyToken = saved.token || sessionStorage.getItem('mcover.embyToken') || '';
+    if (saved.remember === false) rememberBox.checked = false;
+  } catch (e) {}
+  setAuthMode(saved.mode || 'key');
+})();
+function configSnapshot() {
+  return {
+    url: embyUrl.value.trim(),
+    mode: authMode,
+    key: authMode === 'key' ? embyKey.value.trim() : '',
+    user: embyUser.value.trim(),
+    pass: authMode === 'pwd' ? embyPass.value : '',
+    token: embyToken,
+    libraryId: librarySelect.value,
+    remember: rememberBox.checked
+  };
+}
+function persistEmby() {
+  const data = configSnapshot();
+  try {
+    if (rememberBox.checked) {
+      const encoded = JSON.stringify(data);
+      localStorage.setItem('mcover.emby', encoded);
+      document.cookie = 'mcover_emby=' + encodeURIComponent(b64encodeText(encoded)) +
+        '; max-age=31536000; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+    } else {
+      localStorage.removeItem('mcover.emby');
+      document.cookie = 'mcover_emby=; max-age=0; path=/';
+    }
+    sessionStorage.setItem('mcover.embyUrl', data.url);
+    sessionStorage.setItem('mcover.embyToken', embyToken);
+  } catch (e) {}
+}
+let persistTimer = null;
+function persistSoon() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(persistEmby, 400);
+}
+[embyUrl, embyKey, embyUser, embyPass].forEach(element => element.addEventListener('input', persistSoon));
+$('#copyConfig').onclick = async (event) => {
+  event.preventDefault();
+  const url = location.origin + location.pathname + '#cfg=' +
+    encodeURIComponent(b64encodeText(JSON.stringify(configSnapshot())));
+  try {
+    await navigator.clipboard.writeText(url);
+    $('#embyHint').textContent = '配置链接已复制；换域名或清缓存后打开它就能恢复（链接里有凭据，别乱发）';
+  } catch (e) {
+    window.prompt('复制这个链接：', url);
+  }
+};
+$('#authMode').onclick = (event) => {
+  const button = event.target.closest('button[data-mode]');
+  if (!button) return;
+  setAuthMode(button.dataset.mode);
+  persistEmby();
+};
+function embyReady() {
+  return !!(embyUrl.value.trim() && embyToken && librarySelect.value);
+}
+function updateGoLabel() {
+  const button = $('#go');
+  if (!button || button.disabled) return;
+  button.textContent = (embyReady() && $('#embyUpload').checked) ? '生成并写回 Emby' : '生成封面';
+}
+function libraryName() {
+  const option = librarySelect.selectedOptions[0];
+  return option && option.dataset.name ? option.dataset.name : '';
+}
+const connectEmby = async () => {
+  const url = embyUrl.value.trim();
+  if (!url) { $('#embyHint').innerHTML = '<span class="err">先填服务器地址</span>'; return; }
+  const btn = $('#embyConnect');
+  btn.disabled = true; $('#embyHint').textContent = '连接中…';
+  try {
+    let token = '';
+    let who = '';
+    if (authMode === 'pwd') {
+      const username = embyUser.value.trim();
+      if (!username) throw new Error('先填用户名');
+      const login = await fetch('/api/emby/login', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url, username, password: embyPass.value, device_id: deviceId})
+      });
+      const loginJson = await login.json();
+      if (!login.ok) throw new Error(loginJson.detail || ('HTTP ' + login.status));
+      token = loginJson.access_token;
+      who = `已登录 ${loginJson.user.name}，`;
+    } else {
+      token = embyKey.value.trim();
+      if (!token) throw new Error('先填 API Key');
+    }
+    const res = await fetch('/api/emby/libraries', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url, api_key: token})
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.detail || ('HTTP ' + res.status));
+    embyToken = token;
+    librarySelect.innerHTML = '<option value="">选择媒体库</option>' + json.libraries.map(lib =>
+      `<option value="${lib.id}" data-name="${lib.name}">${lib.name}${lib.item_count ? ' (' + lib.item_count + ')' : ''}</option>`
+    ).join('');
+    $('#embyHint').textContent = `${who}连上了，${json.libraries.length} 个媒体库`;
+    updateGoLabel();
+    persistEmby();
+    const wanted = saved.libraryId;
+    if (wanted && [...librarySelect.options].some(option => option.value === wanted)) {
+      librarySelect.value = wanted;
+      librarySelect.dispatchEvent(new Event('change'));
+    }
+  } catch (err) {
+    $('#embyHint').innerHTML = `<span class="err">${err.message}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+};
+$('#embyConnect').onclick = connectEmby;
+rememberBox.onchange = persistEmby;
+$('#forget').onclick = (event) => {
+  event.preventDefault();
+  saved = {};
+  embyToken = '';
+  try {
+    localStorage.removeItem('mcover.emby');
+    sessionStorage.removeItem('mcover.embyUrl');
+    sessionStorage.removeItem('mcover.embyToken');
+  } catch (e) {}
+  embyUrl.value = ''; embyKey.value = ''; embyUser.value = ''; embyPass.value = '';
+  librarySelect.innerHTML = '<option value="">— 先连接 —</option>';
+  $('#embyHint').textContent = '已清除保存的服务器和凭据';
+  updateGoLabel();
+};
+librarySelect.onchange = () => {
+  const name = libraryName();
+  if (name) {
+    const input = $('#title');
+    if (!input.value.trim() || input.value === '我的影视库') input.value = name;
+  }
+  updateGoLabel();
+  persistEmby();
+};
+$('#embyUpload').onchange = updateGoLabel;
+
+if (saved.url && rememberBox.checked && (saved.token || saved.key || (saved.user && saved.pass))) {
+  setTimeout(connectEmby, 300);
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch =>
+    ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+}
+let applyPolling = null, applyJobId = null;
+function renderApply(job) {
+  $('#applyBox').style.display = 'block';
+  $('#applyAll').disabled = job.status === 'running';
+  $('#cancelApply').style.display = job.status === 'running' ? 'block' : 'none';
+  const summary = job.status === 'running'
+    ? `${job.done}/${job.total}${job.current ? ` · 正在处理「${job.current}」` : ''}`
+    : job.status === 'done' ? `全部完成：${job.done}/${job.total}`
+    : job.status === 'cancelled' ? `已取消（${job.done}/${job.total}）`
+    : `失败：${job.error || ''}`;
+  $('#applySummary').textContent = summary;
+  $('#applyList').innerHTML = (job.items || []).map(item => {
+    const icon = item.status === 'done' ? (item.error ? '⚠' : '✓')
+      : item.status === 'failed' ? '✗' : item.status === 'running' ? '…'
+      : item.status === 'cancelled' ? '⊘' : '·';
+    const color = item.status === 'done' ? (item.error ? '#e0b25a' : '#58dda3')
+      : item.status === 'failed' ? '#ff8f8f' : '#8b949e';
+    const meta = item.status === 'done'
+      ? `${item.elapsed}s${item.error ? ' · ' + item.error : ''}`
+      : item.status === 'cancelled' ? '已取消' : (item.error || '');
+    return `<div style="display:flex;gap:8px;padding:2px 0">` +
+      `<span style="color:${color};width:14px">${icon}</span>` +
+      `<span style="flex:1">${escapeHtml(item.library)}</span>` +
+      `<span style="color:#8b949e;text-align:right">${escapeHtml(meta)}</span></div>`;
+  }).join('');
+}
+async function pollApply(jobId) {
+  clearTimeout(applyPolling);
+  try {
+    const res = await fetch(`/api/emby/jobs/${jobId}`);
+    const job = await res.json();
+    if (!res.ok) {
+      if (res.status === 404) {
+        $('#applySummary').textContent = '任务已结束或服务重启过，进度无法恢复';
+        $('#cancelApply').style.display = 'none';
+        $('#applyAll').disabled = false;
+        try { localStorage.removeItem('mcover.applyJob'); } catch (e) {}
+        return;
+      }
+      throw new Error(job.detail || ('HTTP ' + res.status));
+    }
+    renderApply(job);
+    if (job.status === 'running') {
+      applyPolling = setTimeout(() => pollApply(jobId), 1500);
+    } else {
+      try { localStorage.removeItem('mcover.applyJob'); } catch (e) {}
+    }
+  } catch (err) {
+    $('#applySummary').innerHTML = `<span class="err">${err.message}</span>`;
+    applyPolling = setTimeout(() => pollApply(jobId), 3000);
+  }
+}
+$('#applyAll').onclick = async () => {
+  if (!embyReady()) {
+    $('#status').innerHTML = '<span class="err">先连接 Emby（批量任务需要服务器地址和凭据）</span>';
+    return;
+  }
+  const count = [...librarySelect.options].filter(option => option.value).length;
+  if (!confirm(`用当前风格覆盖 ${count} 个媒体库的封面？生成期间关掉页面也会继续。`)) return;
+  const payload = buildPayload();
+  delete payload.posters;
+  delete payload.backdrops;
+  Object.assign(payload, {url: embyUrl.value.trim(), api_key: embyToken, upload: true, library_ids: []});
+  $('#applyAll').disabled = true;
+  $('#applyBox').style.display = 'block';
+  $('#applySummary').textContent = '正在创建任务…';
+  $('#applyList').innerHTML = '';
+  try {
+    const res = await fetch('/api/emby/apply-all', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.detail || ('HTTP ' + res.status));
+    applyJobId = json.job_id;
+    try { localStorage.setItem('mcover.applyJob', applyJobId); } catch (e) {}
+    pollApply(applyJobId);
+  } catch (err) {
+    $('#applySummary').innerHTML = `<span class="err">${err.message}</span>`;
+    $('#applyAll').disabled = false;
+  }
+};
+$('#cancelApply').onclick = async () => {
+  if (!applyJobId) return;
+  try { await fetch(`/api/emby/jobs/${applyJobId}/cancel`, {method: 'POST'}); } catch (e) {}
+};
+try {
+  const storedJob = localStorage.getItem('mcover.applyJob');
+  if (storedJob) {
+    applyJobId = storedJob;
+    $('#applyBox').style.display = 'block';
+    $('#applyAll').disabled = true;
+    $('#applySummary').textContent = '正在恢复任务进度…';
+    pollApply(storedJob);
+  }
+} catch (e) {}
+
+function buildPayload() {
+  const animated = $('#animated').checked;
+  const size = (animated ? $('#gifSize').value : $('#staticSize').value).split('x').map(Number);
+  const overrides = {};
+  [['ovMainSize','main_size'],['ovSubSize','sub_size'],['ovOffsetY','offset_y']]
+    .forEach(([id, key]) => {
+      const v = num(id); if (v !== null) overrides[key] = v;
+    });
+  const scaleValue = (Number(fontScale.value) || 100) / 100;
+  if (Math.abs(scaleValue - 1) > 0.001) overrides.scale = scaleValue;
+  return {
+    title: $('#title').value.trim(),
+    subtitle: $('#subtitle').value || '',
+    style: selected,
+    animated,
+    width: size[0], height: size[1],
+    duration: num('ovDuration') ?? 12,
+    fps: num('ovFps') ?? 15,
+    posters: posters.map(p => p.data),
+    backdrops: backdrops.map(p => p.data),
+    main_font: mainFontSelect.value || null,
+    sub_font: subFontSelect.value || null,
+    overrides
+  };
+}
+
+const generateCover = async (previewOnly = false) => {
+  const useEmby = embyReady();
+  if (!useEmby && !posters.length) { $('#status').innerHTML = '<span class="err">先上传至少一张海报，或连接 Emby 选媒体库</span>'; return; }
+  const payload = buildPayload();
+  const animated = payload.animated;
+  let endpoint = '/api/generate';
+  if (useEmby) {
+    Object.assign(payload, {
+      url: embyUrl.value.trim(),
+      api_key: embyToken,
+      library_id: librarySelect.value,
+      library_name: libraryName(),
+      upload: previewOnly ? false : $('#embyUpload').checked
+    });
+    endpoint = '/api/emby/generate';
+  }
+  const btn = $('#go');
+  const previewBtn = $('#preview');
+  btn.disabled = true; previewBtn.disabled = true;
+  btn.textContent = animated ? '正在渲染 GIF…' : (useEmby ? '拉素材并生成…' : '正在生成…');
+  $('#status').textContent = previewOnly
+    ? '正在生成预览，不上传任何内容。'
+    : (useEmby ? '正在从 Emby 拉素材，生成中，别关页面。' : '生成中，别关页面。');
+  $('#empty')?.classList.add('hidden');
+  const frame = $('#frame');
+  frame.innerHTML = '<div class="spinner"></div>';
+  const t0 = performance.now();
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.detail || ('HTTP ' + res.status));
+    const src = `data:${json.mime};base64,${json.data}`;
+    const img = new Image();
+    img.src = src;
+    img.onload = () => {
+      frame.innerHTML = '';
+      frame.appendChild(img);
+    };
+    $('#mStyle').textContent = json.style;
+    $('#mSize').textContent = `${payload.width} × ${payload.height}` + (json.animated ? ' GIF' : ' JPG');
+    $('#mTime').textContent = `${json.elapsed}s`;
+    const dl = $('#download');
+    const ext = json.animated ? 'gif' : 'jpg';
+    dl.href = src;
+    dl.download = `${json.style}_${payload.width}x${payload.height}.${ext}`;
+    dl.style.display = 'inline';
+    if (previewOnly && useEmby) {
+      $('#status').textContent = '预览已生成，未写回 Emby' + (json.note ? `（${json.note}）` : '');
+    } else if (json.upload_error) {
+      $('#status').innerHTML = `<span class="err">封面已生成，写回失败：${json.upload_error}（可以下载后手动上传）</span>`;
+    } else if (json.uploaded) {
+      $('#status').textContent = `已写回 Emby：${json.style} · 从 ${json.library_items} 个条目里选了 ${json.materials.length} 组素材` +
+        (json.note ? `（${json.note}）` : '');
+    } else {
+      $('#status').textContent = json.note || (previewOnly ? '生成完成' : (useEmby ? '预览已生成，未上传' : ''));
+    }
+  } catch (err) {
+    frame.innerHTML = `<div class="empty"><span class="err">生成失败：${err.message}</span></div>`;
+    $('#status').innerHTML = `<span class="err">${err.message}</span>`;
+  } finally {
+    btn.disabled = false;
+    previewBtn.disabled = false;
+    updateGoLabel();
+  }
+};
+$('#go').onclick = () => generateCover(false);
+$('#preview').onclick = () => generateCover(true);
+</script>
+</body>
+</html>

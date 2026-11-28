@@ -1,0 +1,13 @@
+mcover（动态封面工坊 · 独立版）
+
+封面渲染内核（style/*、取景、排版、GIF 合成）来自：
+  wio-ki/MoviePilot-Plugins · plugins.v3/mediacovergenerator
+  https://github.com/wio-ki/MoviePilot-Plugins
+  原作者 Kioo，GPL-3.0
+
+示例缩略图使用吉卜力工作室官网公开的场面写真生成，版权归 Studio Ghibli 及各作品权利人，
+仅用于风格演示，来源：https://www.ghibli.jp/info/013344/
+
+字体版权归各字体作者所有，授权信息见 fonts/README.md 与 fonts/licenses/。
+
+本项目整体按 GNU General Public License v3.0 发布。
