@@ -88,6 +88,15 @@ pip install -r requirements.txt
 
 凭据保存在浏览器 `localStorage` + 同源 Cookie；面板里的「复制配置链接」可以生成一个带 `#cfg=` 的地址，换域名或清缓存后打开它即可恢复（链接内含凭据，注意保管）。
 
+## 定时更新
+
+页面「定时更新」面板里填间隔（小时）、Emby 地址和 **API Key**，保存后服务端会按间隔自动对全部媒体库
+生成封面并写回，风格、字体、分辨率使用页面当前设置。
+
+- 配置保存在容器的 `/app/data/schedule.json`（权限 600，含明文 API Key），Compose 已挂载 `./data`
+- 用 API Key，不要用账号密码换来的 token，token 会过期
+- 也可以用 `POST /api/schedule/run` 立即触发一次
+
 ## API
 
 | 方法 | 路径 | 说明 |

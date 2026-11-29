@@ -7,6 +7,8 @@
 """
 import base64
 import io
+import json
+import os
 import shutil
 import tempfile
 import threading
@@ -29,10 +31,12 @@ from mcover.style.covers import create_cover
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "static"
+DATA_DIR = Path(os.environ.get("MCOVER_DATA") or (ROOT / "data"))
+SCHEDULE_FILE = DATA_DIR / "schedule.json"
 MAX_POSTERS = 16
 MAX_IMAGE_BYTES = 24 * 1024 * 1024
 
-app = FastAPI(title="动态封面工坊 · 独立版", version="1.2.7")
+app = FastAPI(title="动态封面工坊 · 独立版", version="1.3.0")
 _slots = threading.Semaphore(2)
 
 
@@ -74,6 +78,11 @@ class EmbyGenerateRequest(RenderParams, EmbyConnect):
     library_id: str
     library_name: str = ""
     upload: bool = True
+
+
+class ScheduleRequest(RenderParams, EmbyConnect):
+    enabled: bool = False
+    interval_hours: float = 24
 
 
 class ApplyAllRequest(RenderParams, EmbyConnect):
@@ -529,6 +538,136 @@ def emby_upload(req: dict):
     return {"ok": True, "status": status}
 
 
+# ---------------------------------------------------------------- 定时更新
+
+_schedule_lock = threading.Lock()
+
+
+def _load_schedule():
+    try:
+        if SCHEDULE_FILE.is_file():
+            data = json.loads(SCHEDULE_FILE.read_text("utf-8"))
+            return data if isinstance(data, dict) else {}
+    except Exception as error:
+        logger.warning(f"读取定时配置失败：{error}")
+    return {}
+
+
+def _save_schedule(cfg):
+    with _schedule_lock:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        temporary = SCHEDULE_FILE.with_suffix(".tmp")
+        temporary.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            os.chmod(temporary, 0o600)
+        except Exception:
+            pass
+        temporary.replace(SCHEDULE_FILE)
+
+
+def _schedule_view():
+    cfg = _load_schedule()
+    job = _jobs.get(cfg.get("last_job_id") or "") or {}
+    return {
+        "enabled": bool(cfg.get("enabled")),
+        "interval_hours": cfg.get("interval_hours", 24),
+        "url": cfg.get("url", ""),
+        "style": cfg.get("style", 2),
+        "animated": cfg.get("animated", True),
+        "width": cfg.get("width", 640),
+        "height": cfg.get("height", 360),
+        "main_font": cfg.get("main_font"),
+        "sub_font": cfg.get("sub_font"),
+        "overrides": cfg.get("overrides") or {},
+        "api_key_set": bool(cfg.get("api_key")),
+        "next_run": cfg.get("next_run"),
+        "last_run": cfg.get("last_run"),
+        "last_job_id": cfg.get("last_job_id"),
+        "last_status": job.get("status") or cfg.get("last_status") or "",
+        "last_done": job.get("done"),
+        "last_total": job.get("total"),
+    }
+
+
+def _start_scheduled_job(cfg):
+    req = ApplyAllRequest(
+        url=cfg.get("url", ""), api_key=cfg.get("api_key", ""),
+        style=int(cfg.get("style", 2)), animated=bool(cfg.get("animated", True)),
+        width=int(cfg.get("width", 640)), height=int(cfg.get("height", 360)),
+        duration=float(cfg.get("duration", 12) or 12), fps=int(cfg.get("fps", 15) or 15),
+        main_font=cfg.get("main_font"), sub_font=cfg.get("sub_font"),
+        overrides=cfg.get("overrides") or {}, upload=True, library_ids=[],
+    )
+    result = emby_apply_all(req)
+    job_id = result.get("job_id", "")
+    cfg = _load_schedule()
+    cfg.update(last_job_id=job_id, last_run=time.time(), last_status="running")
+    if cfg.get("enabled"):
+        cfg["next_run"] = cfg["last_run"] + float(cfg.get("interval_hours", 24)) * 3600
+    _save_schedule(cfg)
+    return job_id
+
+
+@app.get("/api/schedule")
+def schedule_status():
+    return {"ok": True, **_schedule_view()}
+
+
+@app.post("/api/schedule")
+def schedule_save(req: ScheduleRequest):
+    _validate(req)
+    old = _load_schedule()
+    api_key = (req.api_key or "").strip() or old.get("api_key", "")
+    url = (req.url or "").strip()
+    if req.enabled and not url:
+        raise HTTPException(400, "启用定时任务需要填写 Emby 地址")
+    if req.enabled and not api_key:
+        raise HTTPException(400, "启用定时任务需要 API Key（服务端保存，账号密码的 token 会过期）")
+    interval = max(0.02, min(24 * 30, float(req.interval_hours or 24)))
+    now = time.time()
+    last_run = old.get("last_run")
+    next_run = None
+    if req.enabled:
+        next_run = (float(last_run) + interval * 3600) if last_run else (now + interval * 3600)
+    cfg = {
+        "enabled": bool(req.enabled), "interval_hours": interval, "url": url, "api_key": api_key,
+        "style": req.style, "animated": req.animated, "width": req.width, "height": req.height,
+        "duration": req.duration, "fps": req.fps, "main_font": req.main_font, "sub_font": req.sub_font,
+        "overrides": req.overrides or {}, "next_run": next_run, "last_run": last_run,
+        "last_job_id": old.get("last_job_id"), "last_status": old.get("last_status", ""),
+    }
+    _save_schedule(cfg)
+    logger.info(f"定时配置已保存：enabled={cfg['enabled']} 每 {interval} 小时")
+    return {"ok": True, **_schedule_view()}
+
+
+@app.post("/api/schedule/run")
+def schedule_run_now():
+    cfg = _load_schedule()
+    if not cfg.get("url") or not cfg.get("api_key"):
+        raise HTTPException(400, "还没有保存 Emby 地址或 API Key")
+    job_id = _start_scheduled_job(cfg)
+    return {"ok": True, "job_id": job_id, **_schedule_view()}
+
+
+def _scheduler_loop():
+    time.sleep(5)
+    while True:
+        try:
+            cfg = _load_schedule()
+            if cfg.get("enabled") and cfg.get("url") and cfg.get("api_key"):
+                next_run = float(cfg.get("next_run") or 0)
+                if next_run and time.time() >= next_run:
+                    if _apply_lock.locked():
+                        time.sleep(30)
+                        continue
+                    logger.info("定时任务触发：更新全部媒体库封面")
+                    _start_scheduled_job(cfg)
+        except Exception as error:
+            logger.warning(f"定时任务执行失败：{error}")
+        time.sleep(20)
+
+
 @app.middleware("http")
 async def _guards(request, call_next):
     if request.method == "POST":
@@ -543,5 +682,7 @@ async def _guards(request, call_next):
         response.headers["Cache-Control"] = "no-store"
     return response
 
+
+threading.Thread(target=_scheduler_loop, daemon=True).start()
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

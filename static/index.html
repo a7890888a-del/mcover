@@ -179,7 +179,7 @@ details.adv .row{margin-top:10px}
     <div class="panel">
       <h2>Emby / Jellyfin</h2>
       <div class="hint" style="margin:-2px 0 10px">填你自己的服务器，凭据不落库。地址要能被本站访问：外网 Emby 填公网域名，`192.168.x.x` 只有同一局域网能连。</div>
-      <label class="field"><span>服务器地址</span><input type="text" id="embyUrl" placeholder="http://192.168.1.10:8096"></label>
+      <label class="field"><span>服务器地址</span><input type="text" id="embyUrl" placeholder="http://192.168.1.122:8096"></label>
       <div class="seg" id="authMode">
         <button type="button" data-mode="key" class="on">API Key</button>
         <button type="button" data-mode="pwd">账号密码</button>
@@ -214,6 +214,29 @@ details.adv .row{margin-top:10px}
         </div>
       </div>
       <div class="hint" id="embyHint">连上后选媒体库；主标题留空就用库名　<a href="#" id="forget" style="color:var(--mint)">忘记已保存</a>　<a href="#" id="copyConfig" style="color:var(--mint)">复制配置链接</a></div>
+    </div>
+
+    <div class="panel">
+      <h2>定时更新</h2>
+      <div class="switch">
+        <input type="checkbox" id="scheduleEnabled">
+        <label for="scheduleEnabled" class="track"></label>
+        <div>
+          <div class="lbl">启用定时更新</div>
+          <div class="sub">按间隔自动生成并写回全部媒体库</div>
+        </div>
+      </div>
+      <div class="row">
+        <label class="field"><span>间隔（小时）</span><input type="text" id="scheduleInterval" value="24" placeholder="24"></label>
+        <label class="field"><span>Emby 地址</span><input type="text" id="scheduleUrl" placeholder="http://192.168.31.50:8097"></label>
+      </div>
+      <label class="field"><span>API Key（服务端保存）</span><input type="password" id="scheduleKey" placeholder="留空则沿用已保存的"></label>
+      <div class="hint">定时任务用服务端保存的 API Key；账号密码登录的 token 会过期，建议用 API Key。风格、字体、分辨率使用当前页面设置。</div>
+      <div class="row">
+        <button type="button" class="ghost" id="saveSchedule">保存定时任务</button>
+        <button type="button" class="ghost" id="runSchedule">立即执行一次</button>
+      </div>
+      <div class="hint" id="scheduleStatus"></div>
     </div>
 
     <div class="panel">
@@ -861,6 +884,71 @@ const generateCover = async (previewOnly = false) => {
 };
 $('#go').onclick = () => generateCover(false);
 $('#preview').onclick = () => generateCover(true);
+const schedEnabled = $('#scheduleEnabled'), schedInterval = $('#scheduleInterval');
+const schedUrl = $('#scheduleUrl'), schedKey = $('#scheduleKey'), schedStatus = $('#scheduleStatus');
+function fmtTime(value) {
+  return value ? new Date(value * 1000).toLocaleString() : '—';
+}
+async function loadSchedule() {
+  try {
+    const res = await fetch('/api/schedule');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || ('HTTP ' + res.status));
+    schedEnabled.checked = !!data.enabled;
+    schedInterval.value = data.interval_hours || 24;
+    if (data.url) schedUrl.value = data.url;
+    const bits = [data.enabled ? `已启用：每 ${data.interval_hours} 小时` : '未启用'];
+    if (data.next_run) bits.push(`下次：${fmtTime(data.next_run)}`);
+    if (data.last_run) bits.push(`上次：${fmtTime(data.last_run)}`);
+    if (data.last_status) bits.push(`上次任务：${data.last_status}${data.last_total ? ` ${data.last_done}/${data.last_total}` : ''}`);
+    if (!data.api_key_set) bits.push('未保存 API Key');
+    schedStatus.textContent = bits.join(' · ');
+    if (!schedUrl.value && embyUrl.value) schedUrl.value = embyUrl.value;
+  } catch (err) {
+    schedStatus.textContent = '读取定时配置失败：' + err.message;
+  }
+}
+$('#saveSchedule').onclick = async () => {
+  const payload = buildPayload();
+  const body = {
+    enabled: schedEnabled.checked,
+    interval_hours: Number(schedInterval.value) || 24,
+    url: (schedUrl.value || embyUrl.value || '').trim(),
+    api_key: schedKey.value.trim(),
+    style: payload.style, animated: payload.animated,
+    width: payload.width, height: payload.height,
+    duration: payload.duration, fps: payload.fps,
+    main_font: payload.main_font, sub_font: payload.sub_font,
+    overrides: payload.overrides
+  };
+  try {
+    const res = await fetch('/api/schedule', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || ('HTTP ' + res.status));
+    schedKey.value = '';
+    await loadSchedule();
+    schedStatus.textContent = '已保存 · ' + schedStatus.textContent;
+  } catch (err) {
+    schedStatus.innerHTML = `<span class="err">${err.message}</span>`;
+  }
+};
+$('#runSchedule').onclick = async () => {
+  try {
+    const res = await fetch('/api/schedule/run', {method: 'POST'});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || ('HTTP ' + res.status));
+    schedStatus.textContent = `已触发任务 ${data.job_id}`;
+    await loadSchedule();
+  } catch (err) {
+    schedStatus.innerHTML = `<span class="err">${err.message}</span>`;
+  }
+};
+embyUrl.addEventListener('change', () => {
+  if (!schedUrl.value) schedUrl.value = embyUrl.value;
+});
+loadSchedule();
 </script>
 </body>
 </html>
