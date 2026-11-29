@@ -302,7 +302,7 @@ def stage_library(base, api_key, library_id, slots, pool=36):
 
 # Emby 的图片上传接口按 base64 文本解析请求体，Jellyfin 收原始字节。
 # 先发原始字节，报 base64 错误再重发 base64；成功过的服务器记下来，下次直接走 base64。
-_BASE64_SERVERS = set()
+_UPLOAD_MODE = {}
 
 
 def _post_image(base, api_key, item_id, payload, content_type):
@@ -314,20 +314,59 @@ def _post_image(base, api_key, item_id, payload, content_type):
     return status
 
 
+def _primary_tag(base, api_key, item_id):
+    """读取条目当前 Primary 图片 tag；没有图片时返回空串。"""
+    path = f"/Items?Ids={urllib.parse.quote(str(item_id))}&Fields=ImageTags"
+    _status, _ctype, body = _request(base, api_key, path, timeout=20)
+    data = json.loads(body.decode("utf-8"))
+    items = data.get("Items") or []
+    if not items:
+        return ""
+    entry = items[0]
+    tags = entry.get("ImageTags") or {}
+    return tags.get("Primary") or entry.get("PrimaryImageTag") or ""
+
+
 def upload_cover(base, api_key, library_id, data, content_type):
+    """Emby 的图片上传接口收 base64 文本，Jellyfin 收原始字节。
+
+    先按上次成功的方式传，再用条目 Primary tag 验证是否真的变了；tag 不变就换另一种格式重试。
+    两种都不变则抛错，避免「返回 204 但其实没写进去」被当成成功。
+    """
     base = normalize_base(base)
-
-    def send_base64():
-        status = _post_image(base, api_key, library_id, base64.b64encode(data), content_type)
-        _BASE64_SERVERS.add(base)
-        return status
-
-    if base in _BASE64_SERVERS:
-        return send_base64()
     try:
-        return _post_image(base, api_key, library_id, data, content_type)
-    except EmbyError as error:
-        message = str(error).lower()
-        if error.status in (400, 415, 500) and ("base-64" in message or "base64" in message):
-            return send_base64()
-        raise
+        before = _primary_tag(base, api_key, library_id)
+    except EmbyError:
+        before = None
+
+    modes = list(_UPLOAD_MODE.get(base, ("base64", "raw")))
+    if not modes or modes[0] not in ("base64", "raw"):
+        modes = ["base64", "raw"]
+    modes += [mode for mode in ("base64", "raw") if mode not in modes]
+
+    last_error = None
+    for mode in modes:
+        payload = base64.b64encode(data) if mode == "base64" else data
+        try:
+            status = _post_image(base, api_key, library_id, payload, content_type)
+        except EmbyError as error:
+            last_error = error
+            if mode != modes[-1] and error.status in (400, 415, 500):
+                continue
+            raise
+
+        if before is None:
+            _UPLOAD_MODE[base] = (mode,)
+            return status
+        try:
+            after = _primary_tag(base, api_key, library_id)
+        except EmbyError:
+            _UPLOAD_MODE[base] = (mode,)
+            return status
+        if after and after != before:
+            _UPLOAD_MODE[base] = (mode,)
+            logger.info(f"封面上传成功（{mode}）：{library_id}")
+            return status
+        last_error = EmbyError("上传接口返回成功，但服务器上的封面没有变化", 502)
+
+    raise last_error or EmbyError("封面上传失败", 502)
