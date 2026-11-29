@@ -17,6 +17,7 @@ IMAGE_FIELDS = ",".join([
     "SeriesPrimaryImageTag", "ParentThumbImageTag", "SeriesThumbImageTag",
     "PrimaryImageItemId", "PrimaryImageTag", "AlbumId", "AlbumPrimaryImageTag",
     "ParentBackdropItemId", "ParentThumbItemId", "SeriesId", "ProductionYear",
+    "PremiereDate", "CommunityRating", "CriticRating", "OfficialRating", "DateCreated",
 ])
 
 
@@ -138,8 +139,8 @@ def fetch_items(base, api_key, library_id, limit=24, start=0):
         "ParentId": library_id,
         "Recursive": "true",
         "IncludeItemTypes": "Movie,Series,Episode,MusicAlbum",
-        "SortBy": "DateCreated",
-        "SortOrder": "Descending",
+        "SortBy": "PremiereDate,CommunityRating",
+        "SortOrder": "Descending,Descending",
         "Limit": limit,
         "StartIndex": max(0, int(start)),
         "Fields": IMAGE_FIELDS,
@@ -278,8 +279,9 @@ def stage_library(base, api_key, library_id, slots, pool=36):
     if not candidates:
         raise EmbyError("这个媒体库里没有找到可用海报")
 
+    # 按首播时间倒序取候选，保持顺序（最近上映/最近更新的剧集优先），海报质量只做过滤
     chosen, _skipped = rank([(entry, entry["assessment"]) for entry in candidates],
-                            min(slots, len(candidates)), keep_order=False,
+                            min(slots, len(candidates)), keep_order=True,
                             minimum=min(slots, len(candidates)))
 
     materials = []
