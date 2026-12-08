@@ -36,7 +36,7 @@ SCHEDULE_FILE = DATA_DIR / "schedule.json"
 MAX_POSTERS = 16
 MAX_IMAGE_BYTES = 24 * 1024 * 1024
 
-app = FastAPI(title="动态封面工坊 · 独立版", version="1.3.2")
+app = FastAPI(title="动态封面工坊 · 独立版", version="1.3.3")
 _slots = threading.Semaphore(2)
 
 
@@ -637,6 +637,7 @@ def schedule_save(req: ScheduleRequest):
         "enabled": bool(req.enabled), "interval_hours": interval, "url": url, "api_key": api_key,
         "style": req.style, "animated": req.animated, "width": req.width, "height": req.height,
         "duration": req.duration, "fps": req.fps, "main_font": req.main_font, "sub_font": req.sub_font,
+        "pick_mode": req.pick_mode,
         "overrides": req.overrides or {}, "next_run": next_run, "last_run": last_run,
         "last_job_id": old.get("last_job_id"), "last_status": old.get("last_status", ""),
     }
