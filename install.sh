@@ -2,7 +2,7 @@
 # mcover 一键安装：拉代码 → docker compose 构建 → 启动
 set -euo pipefail
 
-REPO="${MCOVER_REPO:-https://github.com/xiguazhu1998/mcover.git}"
+REPO="${MCOVER_REPO:-https://github.com/a7890888a-del/mcover.git}"
 DIR="${MCOVER_DIR:-$HOME/mcover}"
 PORT="${MCOVER_PORT:-8031}"
 NAME="${MCOVER_NAME:-mcover}"
@@ -37,7 +37,7 @@ else
   if command -v git >/dev/null 2>&1; then
     git clone --depth 1 "$REPO" "$DIR"
   else
-    curl -fsSL "https://github.com/xiguazhu1998/mcover/archive/refs/heads/main.tar.gz" \
+    curl -fsSL "https://github.com/a7890888a-del/mcover/archive/refs/heads/main.tar.gz" \
       | tar xz --strip-components=1 -C "$DIR"
   fi
 fi

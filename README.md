@@ -14,14 +14,14 @@
 ## 一键安装（推荐）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xiguazhu1998/mcover/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/a7890888a-del/mcover/main/install.sh | bash
 ```
 
 脚本会检查 Docker / Compose、下载仓库、构建并启动，默认装到 `~/mcover`、端口 `8031`。可以覆盖：
 
 ```bash
 MCOVER_DIR=/opt/mcover MCOVER_PORT=8080 \
-  curl -fsSL https://raw.githubusercontent.com/xiguazhu1998/mcover/main/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/a7890888a-del/mcover/main/install.sh | bash
 ```
 
 打开 `http://<主机IP>:8031`。
@@ -29,7 +29,7 @@ MCOVER_DIR=/opt/mcover MCOVER_PORT=8080 \
 ## 手动 Docker Compose
 
 ```bash
-git clone https://github.com/xiguazhu1998/mcover.git
+git clone https://github.com/a7890888a-del/mcover.git
 cd mcover
 docker compose up -d --build
 ```
@@ -37,7 +37,7 @@ docker compose up -d --build
 ## 只要一个 compose 文件（不克隆仓库）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/xiguazhu1998/mcover/main/docker-compose.remote.yml -o compose.yml
+curl -fsSL https://raw.githubusercontent.com/a7890888a-del/mcover/main/docker-compose.remote.yml -o compose.yml
 docker compose -f compose.yml up -d --build
 ```
 
@@ -46,7 +46,7 @@ docker compose -f compose.yml up -d --build
 ## 或者用 Docker 直接跑
 
 ```bash
-git clone https://github.com/xiguazhu1998/mcover.git
+git clone https://github.com/a7890888a-del/mcover.git
 cd mcover
 docker build -t mcover .
 docker run -d --name mcover -p 8031:8031 --restart unless-stopped mcover
