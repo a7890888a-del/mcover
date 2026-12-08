@@ -205,6 +205,14 @@ details.adv .row{margin-top:10px}
         <button type="button" class="ghost" id="embyConnect">连接</button>
         <select id="librarySelect"><option value="">— 先连接 —</option></select>
       </div>
+      <label class="field" style="margin-top:10px"><span>选图模式</span>
+        <select id="pickMode">
+          <option value="recent" selected>最近上映 / 最近更新</option>
+          <option value="hot">最热（播放最多）</option>
+          <option value="popular">热门（评分最高）</option>
+          <option value="random">随机</option>
+        </select>
+      </label>
       <div class="switch" style="margin:12px 0 4px">
         <input type="checkbox" id="embyUpload" checked>
         <label for="embyUpload" class="track"></label>
@@ -488,6 +496,14 @@ function num(id) {
 
 const embyUrl = $('#embyUrl'), embyKey = $('#embyKey'), embyUser = $('#embyUser');
 const embyPass = $('#embyPass'), librarySelect = $('#librarySelect');
+const pickModeSelect = $('#pickMode');
+try {
+  const savedMode = localStorage.getItem('mcover.pickMode');
+  if (savedMode) pickModeSelect.value = savedMode;
+} catch (e) {}
+pickModeSelect.onchange = () => {
+  try { localStorage.setItem('mcover.pickMode', pickModeSelect.value); } catch (e) {}
+};
 const rememberBox = $('#rememberMe');
 let embyToken = '';
 let authMode = 'key';
@@ -674,11 +690,17 @@ $('#forget').onclick = (event) => {
   $('#embyHint').textContent = '已清除保存的服务器和凭据';
   updateGoLabel();
 };
+let titleAuto = true;
+$('#title').addEventListener('input', () => { titleAuto = false; });
 librarySelect.onchange = () => {
   const name = libraryName();
   if (name) {
     const input = $('#title');
-    if (!input.value.trim() || input.value === '我的影视库') input.value = name;
+    if (titleAuto || !input.value.trim()) {
+      input.value = name;
+      titleAuto = true;
+      updateFontPreview();
+    }
   }
   updateGoLabel();
   persistEmby();
@@ -811,6 +833,7 @@ function buildPayload() {
     backdrops: backdrops.map(p => p.data),
     main_font: mainFontSelect.value || null,
     sub_font: subFontSelect.value || null,
+    pick_mode: pickModeSelect.value || 'recent',
     overrides
   };
 }
@@ -919,6 +942,7 @@ $('#saveSchedule').onclick = async () => {
     width: payload.width, height: payload.height,
     duration: payload.duration, fps: payload.fps,
     main_font: payload.main_font, sub_font: payload.sub_font,
+    pick_mode: payload.pick_mode,
     overrides: payload.overrides
   };
   try {

@@ -36,7 +36,7 @@ SCHEDULE_FILE = DATA_DIR / "schedule.json"
 MAX_POSTERS = 16
 MAX_IMAGE_BYTES = 24 * 1024 * 1024
 
-app = FastAPI(title="动态封面工坊 · 独立版", version="1.3.0")
+app = FastAPI(title="动态封面工坊 · 独立版", version="1.3.2")
 _slots = threading.Semaphore(2)
 
 
@@ -54,6 +54,7 @@ class RenderParams(BaseModel):
     accent_color: Optional[str] = None
     main_font: Optional[str] = None
     sub_font: Optional[str] = None
+    pick_mode: str = "recent"
     overrides: Dict[str, float] = Field(default_factory=dict)
 
 
@@ -358,7 +359,8 @@ def _generate_for_library(url, api_key, library_id, library_name, params: Render
             local = params.copy(update={"title": title})
 
     try:
-        materials, total = emby.stage_library(url, api_key, library_id, info.slots)
+        mode = params.pick_mode if params.pick_mode in emby.PICK_MODES else "recent"
+        materials, total = emby.stage_library(url, api_key, library_id, info.slots, mode=mode)
     except emby.EmbyError as error:
         raise HTTPException(error.status or 502, str(error))
 
@@ -578,6 +580,7 @@ def _schedule_view():
         "height": cfg.get("height", 360),
         "main_font": cfg.get("main_font"),
         "sub_font": cfg.get("sub_font"),
+        "pick_mode": cfg.get("pick_mode", "recent"),
         "overrides": cfg.get("overrides") or {},
         "api_key_set": bool(cfg.get("api_key")),
         "next_run": cfg.get("next_run"),
@@ -596,6 +599,7 @@ def _start_scheduled_job(cfg):
         width=int(cfg.get("width", 640)), height=int(cfg.get("height", 360)),
         duration=float(cfg.get("duration", 12) or 12), fps=int(cfg.get("fps", 15) or 15),
         main_font=cfg.get("main_font"), sub_font=cfg.get("sub_font"),
+        pick_mode=cfg.get("pick_mode", "recent"),
         overrides=cfg.get("overrides") or {}, upload=True, library_ids=[],
     )
     result = emby_apply_all(req)

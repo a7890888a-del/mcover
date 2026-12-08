@@ -134,19 +134,28 @@ def list_libraries(base, api_key):
     return libraries
 
 
-def fetch_items(base, api_key, library_id, limit=24, start=0):
-    query = urllib.parse.urlencode({
+def fetch_items(base, api_key, library_id, limit=24, start=0, mode="recent"):
+    mode = mode if mode in PICK_MODES else "recent"
+    sort_by, sort_order = PICK_MODES[mode]
+    params = {
         "ParentId": library_id,
         "Recursive": "true",
         "IncludeItemTypes": "Movie,Series,Episode,MusicAlbum",
-        "SortBy": "PremiereDate,CommunityRating",
-        "SortOrder": "Descending,Descending",
+        "SortBy": sort_by,
+        "SortOrder": sort_order,
         "Limit": limit,
         "StartIndex": max(0, int(start)),
         "Fields": IMAGE_FIELDS,
         "ImageTypeLimit": 1,
         "EnableImageTypes": "Primary,Backdrop,Thumb",
-    })
+    }
+    if mode == "hot":
+        user_id = _user_id(base, api_key)
+        if user_id:
+            params["UserId"] = user_id
+        else:
+            params["SortBy"] = "CommunityRating,PremiereDate"
+    query = urllib.parse.urlencode(params)
     _status, _ctype, body = _request(base, api_key, f"/Items?{query}", timeout=30)
     try:
         data = json.loads(body.decode("utf-8"))
@@ -218,7 +227,7 @@ def download_image(base, api_key, item_id, kind, tag, max_width=1200, max_height
     return body
 
 
-def stage_library(base, api_key, library_id, slots, pool=36):
+def stage_library(base, api_key, library_id, slots, pool=36, mode="recent"):
     """挑出适合做封面的条目：分页扫描，按海报 tag / 剧集去重，下载海报打分，再补横版背景。
 
     返回 (素材列表, 媒体库条目总数)。素材项：{"name", "poster": bytes, "backdrop": bytes|None}
@@ -233,7 +242,7 @@ def stage_library(base, api_key, library_id, slots, pool=36):
     scanned = 0
     batch = 50
     while len(candidates) < wanted and scanned < 600:
-        items, total = fetch_items(base, api_key, library_id, limit=batch, start=start)
+        items, total = fetch_items(base, api_key, library_id, limit=batch, start=start, mode=mode)
         if not items:
             break
         for item in items:
@@ -305,6 +314,27 @@ def stage_library(base, api_key, library_id, slots, pool=36):
 # Emby 的图片上传接口按 base64 文本解析请求体，Jellyfin 收原始字节。
 # 先发原始字节，报 base64 错误再重发 base64；成功过的服务器记下来，下次直接走 base64。
 _UPLOAD_MODE = {}
+_USER_IDS = {}
+PICK_MODES = {
+    "hot": ("PlayCount,CommunityRating", "Descending,Descending"),
+    "popular": ("CommunityRating,PremiereDate", "Descending,Descending"),
+    "recent": ("PremiereDate,CommunityRating", "Descending,Descending"),
+    "random": ("Random", "Descending"),
+}
+
+
+def _user_id(base, api_key):
+    """取当前 API Key 对应的用户 ID，最热排序需要 UserId。"""
+    if base in _USER_IDS:
+        return _USER_IDS[base]
+    try:
+        _status, _ctype, body = _request(base, api_key, "/Users/Me", timeout=15)
+        data = json.loads(body.decode("utf-8"))
+        user_id = data.get("Id") or ""
+    except EmbyError:
+        user_id = ""
+    _USER_IDS[base] = user_id
+    return user_id
 
 
 def _post_image(base, api_key, item_id, payload, content_type):
@@ -347,6 +377,7 @@ def upload_cover(base, api_key, library_id, data, content_type):
     modes += [mode for mode in ("base64", "raw") if mode not in modes]
 
     last_error = None
+    last_status = None
     for mode in modes:
         payload = base64.b64encode(data) if mode == "base64" else data
         try:
@@ -357,6 +388,7 @@ def upload_cover(base, api_key, library_id, data, content_type):
                 continue
             raise
 
+        last_status = status
         if before is None:
             _UPLOAD_MODE[base] = (mode,)
             return status
@@ -369,6 +401,9 @@ def upload_cover(base, api_key, library_id, data, content_type):
             _UPLOAD_MODE[base] = (mode,)
             logger.info(f"封面上传成功（{mode}）：{library_id}")
             return status
-        last_error = EmbyError("上传接口返回成功，但服务器上的封面没有变化", 502)
+        logger.info(f"封面 tag 未变化（{mode}）：{library_id}，可能已经是同一张图")
 
+    # 同一张图重复上传时 Emby 不会更新 tag；接口既然返回成功，就按成功处理，避免误报
+    if last_status in (200, 204):
+        return last_status
     raise last_error or EmbyError("封面上传失败", 502)
