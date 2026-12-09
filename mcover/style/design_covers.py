@@ -1131,6 +1131,295 @@ class Type(Cover):
         return self._static if not self.animated else self._compose(phase).convert("RGB")
 
 
+# ---------------------------------------------------------------- 风格 28：时间轴
+
+
+class Timeline(Cover):
+    """深色底上一条时间轴，五张海报挂在轴上方，整体左移换位。"""
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        accent = tuple(self.accent or (120, 200, 255))
+        base = _gradient(self.size, (8, 10, 16), (18, 16, 24)).convert("RGBA")
+        draw = ImageDraw.Draw(base)
+
+        block, block_margin, _ink = self.title_block(width * 0.44, sub_style="tag",
+                                                     shadow=self.text_shadow(120))
+        base.alpha_composite(block, (int(width * 0.06) - block_margin,
+                                     int(height * 0.075) - block_margin))
+
+        axis_y = int(height * 0.80)
+        draw.line([(int(width * 0.06), axis_y), (int(width * 0.94), axis_y)],
+                  fill=(255, 255, 255, 80), width=max(1, int(2 * s)))
+        for index in range(6):
+            x = int(width * (0.06 + index * 0.176))
+            draw.line([(x, axis_y - int(height * 0.012)), (x, axis_y + int(height * 0.012))],
+                      fill=accent + (200,), width=max(1, int(2 * s)))
+
+        self.poster_h = int(height * 0.38)
+        self.poster_w = int(self.poster_h * 0.70)
+        self.gap = int(width * 0.016)
+        self.radius = int(10 * s)
+        total = self.poster_w * 5 + self.gap * 4
+        self.start_x = int((width - total) / 2)
+        self.row_y = axis_y - int(height * 0.045) - self.poster_h
+        for slot in range(5):
+            x = self.start_x + slot * (self.poster_w + self.gap)
+            box = (x, self.row_y, x + self.poster_w, self.row_y + self.poster_h)
+            base.alpha_composite(shadow_layer(self.size, box, self.radius, int(14 * s), 0.55,
+                                              int(7 * s)))
+            base.alpha_composite(_plate((self.poster_w, self.poster_h), self.radius, (14, 14, 18),
+                                        (255, 255, 255, 55), max(1, int(1 * s))), (x, self.row_y))
+        self.cards = [_card(self, index, (self.poster_w, self.poster_h), self.radius,
+                            (255, 255, 255, 45), max(1, int(1 * s)))
+                      for index in range(self.count)]
+        self._bg = base
+        self._static = self._compose(0.0, animate=False)
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        current, following, progress = beats(phase, self.count, hold=0.66, curve=ease_in_out)
+        if not animate:
+            current, following, progress = 0, 0, 0.0
+        step = self.poster_w + self.gap
+        for slot in range(5):
+            index = (current + slot) % self.count
+            nxt = (following + slot) % self.count
+            x = self.start_x + slot * step
+            box = (x, self.row_y, x + self.poster_w, self.row_y + self.poster_h)
+            _swap(canvas, self.cards, box, self.radius, progress, index, nxt, axis="x")
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
+# ---------------------------------------------------------------- 风格 29：画中画
+
+
+class Pip(Cover):
+    """虚化背景上一张大图，右上角一张小图叠着，标题压在下沿。"""
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        accent = tuple(self.accent or (250, 210, 120))
+        ground = self.picture(0).cover(self.size).filter(ImageFilter.GaussianBlur(max(2.0, 12 * s)))
+        base = ImageEnhance.Brightness(ground).enhance(0.42).convert("RGBA")
+        scrim = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(scrim)
+        for y in range(int(height * 0.45), height):
+            ratio = max(0.0, (y - height * 0.45) / (height * 0.55))
+            draw.line([(0, y), (width, y)], fill=(0, 0, 0, int(150 * ratio ** 1.3)))
+        base.alpha_composite(scrim)
+
+        poster_h = int(height * 0.76)
+        poster_w = int(width * 0.30)
+        x0, y0 = int(width * 0.065), int(height * 0.12)
+        self.box = (x0, y0, x0 + poster_w, y0 + poster_h)
+        self.radius = int(14 * s)
+        base.alpha_composite(shadow_layer(self.size, self.box, self.radius, int(26 * s), 0.6,
+                                          int(12 * s)))
+        base.paste((250, 248, 242, 255), (x0 - int(width * 0.006), y0 - int(height * 0.010),
+                                          self.box[2] + int(width * 0.006),
+                                          self.box[3] + int(height * 0.010)))
+        base.alpha_composite(_plate((poster_w, poster_h), self.radius, (235, 232, 226), None, 0),
+                             (x0, y0))
+
+        inset_w = int(width * 0.16)
+        inset_h = int(inset_w * 1.42)
+        self.inset_box = (self.box[2] - int(width * 0.09), y0 - int(height * 0.045),
+                          self.box[2] - int(width * 0.09) + inset_w,
+                          y0 - int(height * 0.045) + inset_h)
+        self.inset_radius = int(10 * s)
+        base.alpha_composite(shadow_layer(self.size, self.inset_box, self.inset_radius,
+                                          int(20 * s), 0.55, int(9 * s)))
+        base.alpha_composite(_plate((inset_w, inset_h), self.inset_radius, (250, 248, 242),
+                                    (255, 255, 255, 235), max(1, int(3 * s))),
+                             (self.inset_box[0], self.inset_box[1]))
+
+        block, block_margin, _ink = self.title_block(width * 0.40, sub_style="tag",
+                                                     shadow=self.text_shadow(150))
+        base.alpha_composite(block, (int(width * 0.44) - block_margin,
+                                     int(height * 0.42) - block_margin))
+        small = ImageFont.load_default(size=max(9, int(13 * s)))
+        draw = ImageDraw.Draw(base)
+        draw.text((int(width * 0.065), int(height * 0.90)), "PICTURE IN PICTURE",
+                  font=small, fill=(230, 226, 216, 150))
+
+        self.cards = [_card(self, index, (poster_w, poster_h), self.radius, None, 0)
+                      for index in range(self.count)]
+        inset_inner = (inset_w - int(8 * s), inset_h - int(8 * s))
+        self.inset_cards = [_card(self, index, inset_inner, self.inset_radius, None, 0)
+                            for index in range(self.count)]
+        self._bg = base
+        self._static = self._compose(0.0, animate=False)
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        current, following, progress = beats(phase, self.count, hold=0.66, curve=ease_in_out)
+        if not animate:
+            current, following, progress = 0, 1, 0.0
+        _swap(canvas, self.cards, self.box, self.radius, progress, current, following, axis="x")
+        inner = self.inset_cards
+        ix = self.inset_box[0] + int(4 * self.s)
+        iy = self.inset_box[1] + int(4 * self.s)
+        canvas.alpha_composite(inner[following % self.count], (ix, iy))
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
+# ---------------------------------------------------------------- 风格 30：色卡
+
+
+class Palette(Cover):
+    """海报主色拉成整幅竖色条，右边一张白边海报，标题压在色条上。"""
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        source = self.picture(0).main.image.copy()
+        sample = source.resize((96, 96), Image.Resampling.BILINEAR).quantize(colors=6)
+        palette = sample.getpalette()[:18]
+        colors = []
+        for index in range(0, 18, 3):
+            colors.append(tuple(palette[index:index + 3]))
+        if not colors:
+            colors = [(60, 60, 70), (110, 90, 120), (200, 170, 120), (30, 30, 40), (150, 60, 60)]
+
+        base = Image.new("RGBA", self.size, colors[0] + (255,))
+        draw = ImageDraw.Draw(base)
+        widths = [0.24, 0.20, 0.18, 0.14, 0.12, 0.12]
+        x = 0
+        for index, color in enumerate(colors):
+            w = int(width * widths[index % len(widths)])
+            draw.rectangle([x, 0, min(width, x + w), height], fill=color + (255,))
+            x += w
+        if x < width:
+            draw.rectangle([x, 0, width, height], fill=colors[-1] + (255,))
+        base = ImageEnhance.Color(base).enhance(1.35)
+        base = Image.alpha_composite(base, Image.new("RGBA", self.size, (0, 0, 0, 70)))
+        scrim = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        scrim_draw = ImageDraw.Draw(scrim)
+        for y in range(height):
+            pass
+        for x in range(int(width * 0.55)):
+            alpha = int(120 * (1 - x / (width * 0.55)) ** 1.4)
+            scrim_draw.line([(x, 0), (x, height)], fill=(6, 8, 12, alpha))
+        base = Image.alpha_composite(base, scrim)
+
+        poster_h = int(height * 0.72)
+        poster_w = int(poster_h * 0.70)
+        x0 = width - int(width * 0.07) - poster_w
+        y0 = int(height * 0.14)
+        self.box = (x0, y0, x0 + poster_w, y0 + poster_h)
+        self.radius = int(16 * s)
+        base.alpha_composite(shadow_layer(self.size, self.box, self.radius, int(28 * s), 0.55,
+                                          int(14 * s)))
+        base.paste((252, 250, 246, 255), (x0 - int(width * 0.008), y0 - int(height * 0.012),
+                                          self.box[2] + int(width * 0.008),
+                                          self.box[3] + int(height * 0.012)))
+        base.alpha_composite(_plate((poster_w, poster_h), self.radius, (230, 228, 222), None, 0),
+                             (x0, y0))
+
+        block, block_margin, _ink = self.title_block(width * 0.40, sub_style="tag",
+                                                     shadow=self.text_shadow(120))
+        base.alpha_composite(block, (int(width * 0.06) - block_margin,
+                                     int(height * 0.35) - block_margin))
+        small = ImageFont.load_default(size=max(9, int(13 * s)))
+        draw = ImageDraw.Draw(base)
+        for index, color in enumerate(colors[:5]):
+            cx = int(width * 0.062) + index * int(width * 0.035)
+            draw.rectangle([cx, int(height * 0.74), cx + int(width * 0.022),
+                            int(height * 0.74) + int(width * 0.022)], fill=color + (255,))
+        draw.text((int(width * 0.062), int(height * 0.79)), "PALETTE · MCOVER",
+                  font=small, fill=(255, 255, 255, 170))
+
+        self.cards = [_card(self, index, (poster_w, poster_h), self.radius, None, 0)
+                      for index in range(self.count)]
+        self._bg = base
+        self._static = self._compose(0.0, animate=False)
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        current, following, progress = beats(phase, self.count, hold=0.68, curve=ease_in_out)
+        if not animate:
+            current, following, progress = 0, 0, 0.0
+        _swap(canvas, self.cards, self.box, self.radius, progress, current, following, axis="y")
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
+# ---------------------------------------------------------------- 风格 31：折页
+
+
+class Fold(Cover):
+    """海报切成四条竖幅，像折屏一样错落，换图时一条条上下滑动。"""
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        accent = tuple(self.accent or (230, 190, 120))
+        base = _gradient(self.size, (10, 12, 14), (22, 20, 18)).convert("RGBA")
+
+        block, block_margin, _ink = self.title_block(width * 0.40, sub_style="tag",
+                                                     shadow=self.text_shadow(120))
+        base.alpha_composite(block, (int(width * 0.06) - block_margin,
+                                     int(height * 0.10) - block_margin))
+
+        self.panels = 4
+        self.gap = int(width * 0.008)
+        target_w = int(width * 0.52)
+        self.panel_w = (target_w - self.gap * (self.panels - 1)) // self.panels
+        self.panel_h = int(height * 0.62)
+        self.origin_x = int(width * 0.40)
+        self.origin_y = int(height * 0.20)
+        self.radius = max(2, int(3 * s))
+        self.offsets = [0, int(height * 0.03), int(height * 0.015), int(height * 0.045)]
+
+        full_w = self.panel_w * self.panels
+        self.cards = []
+        for index in range(self.count):
+            full = self.fit(index, (full_w, self.panel_h)).convert("RGBA")
+            strips = []
+            for panel in range(self.panels):
+                strip = full.crop((panel * self.panel_w, 0,
+                                   (panel + 1) * self.panel_w, self.panel_h))
+                cut = Image.new("RGBA", (self.panel_w, self.panel_h), (0, 0, 0, 0))
+                cut.paste(strip, (0, 0), rounded_mask((self.panel_w, self.panel_h), self.radius))
+                strips.append(cut)
+            self.cards.append(strips)
+
+        for panel in range(self.panels):
+            x = self.origin_x + panel * (self.panel_w + self.gap)
+            box = (x, self.origin_y + self.offsets[panel], x + self.panel_w,
+                   self.origin_y + self.offsets[panel] + self.panel_h)
+            base.alpha_composite(shadow_layer(self.size, box, self.radius, int(16 * s), 0.5,
+                                              int(8 * s)))
+        self._bg = base
+        self._static = self._compose(0.0, animate=False)
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        current, following, progress = beats(phase, self.count, hold=0.66, curve=ease_in_out)
+        if not animate:
+            current, following, progress = 0, 0, 0.0
+        for panel in range(self.panels):
+            x = self.origin_x + panel * (self.panel_w + self.gap)
+            y = self.origin_y + self.offsets[panel]
+            layer = Image.new("RGBA", (self.panel_w, self.panel_h), (0, 0, 0, 0))
+            direction = -1 if panel % 2 else 1
+            offset = int(round(direction * progress * self.panel_h * 0.35))
+            layer.paste(self.cards[current][panel], (0, offset), self.cards[current][panel])
+            canvas.alpha_composite(layer, (x, y))
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
 DESIGN_COVERS = {13: Neon, 14: Film, 15: Geometric, 16: Minimal, 17: Magazine, 18: Ticket, 19: Split,
                  20: Cinema, 21: Spotlight, 22: Wall, 23: Vertical,
-                 24: Glass, 25: Bento, 26: Gradient, 27: Type}
+                 24: Glass, 25: Bento, 26: Gradient, 27: Type,
+                 28: Timeline, 29: Pip, 30: Palette, 31: Fold}

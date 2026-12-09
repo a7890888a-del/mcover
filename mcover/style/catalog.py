@@ -190,6 +190,26 @@ STYLE_CATALOG = [
         TypeSpec("glowheavy", "interblack", "intersemi", 200, 46,
                  main_tracking=0.02, main_tracking_latin=-0.02, spacing=24),
     ),
+    StyleInfo(
+        28, "时间轴", "深色底一条时间轴，五张海报挂在轴上方", "整排海报左移换位", 5, False, (120, 200, 255),
+        TypeSpec("glowbold", "interbold", "intersemi", 160, 40,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=22),
+    ),
+    StyleInfo(
+        29, "画中画", "虚化背景上一张大图，右上角叠一张小图", "大图横向滑换，小图预告下一张", 3, True, (250, 210, 120),
+        TypeSpec("glowheavy", "interblack", "intersemi", 170, 42,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=24),
+    ),
+    StyleInfo(
+        30, "色卡", "海报主色拉成整幅竖色条，右边白边海报", "海报纵向滑换", 3, True, (200, 170, 120),
+        TypeSpec("glowbold", "interbold", "intersemi", 176, 42,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=24),
+    ),
+    StyleInfo(
+        31, "折页", "海报切成四条竖幅，像折屏一样错落", "四条竖幅上下错开滑动换图", 3, True, (230, 190, 120),
+        TypeSpec("serifblack", "dmserif", "intersemi", 190, 46,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=24),
+    ),
 ]
 STYLE_COUNT = len(STYLE_CATALOG)
 
