@@ -116,17 +116,17 @@ STYLE_CATALOG = [
                  main_tracking=0.02, main_tracking_latin=-0.025, sub_tracking=0.16, spacing=30, sub_upper=True),
     ),
     StyleInfo(
-        13, "霓虹", "深色霓虹网格底图，左边大图，右边三张海报，标题带发光下划线", "霓虹呼吸，扫描线轻微移动", 4, False, MINT,
+        13, "霓虹", "深色霓虹地面，左上标题，左边大图，右侧一列海报", "海报逐张替换：大图横向滑入，右列向上轮换", 4, False, MINT,
         TypeSpec("glowheavy", "interblack", "intersemi", 190, 56,
                  main_tracking=0.02, main_tracking_latin=-0.02, spacing=28),
     ),
     StyleInfo(
-        14, "胶片", "米色纸底、黑色胶片框和齿孔，衬线片名与红色标记", "纸底和胶片轻微漂移", 3, False, (190, 55, 45),
+        14, "胶片", "米色纸底、黑色胶片带和齿孔，衬线片名与红色标记", "胶片带整体走片，一格一格换海报", 3, False, (190, 55, 45),
         TypeSpec("serifblack", "dmserif", "intersemi", 200, 54,
                  main_tracking=0.03, main_tracking_latin=-0.005, spacing=30),
     ),
     StyleInfo(
-        15, "构成", "米色底上的几何色块，左边大标题，底部一排竖版海报", "几何块缓慢滑动", 4, True, MINT,
+        15, "构成", "米色底、绿色圆与黑色斜带，底部一排竖版海报", "四张海报错开时间纵向替换", 4, True, MINT,
         TypeSpec("glowheavy", "interblack", "intersemi", 210, 54,
                  main_tracking=0.02, main_tracking_latin=-0.025, spacing=30),
     ),
