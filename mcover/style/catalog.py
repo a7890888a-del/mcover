@@ -170,6 +170,26 @@ STYLE_CATALOG = [
         TypeSpec("serifblack", "dmserif", "intersemi", 150, 40,
                  main_tracking=0.02, main_tracking_latin=-0.02, spacing=22),
     ),
+    StyleInfo(
+        24, "毛玻璃", "彩色网格渐变底，左边大海报，右边磨砂玻璃卡片", "海报在玻璃卡旁向上滑换", 3, True, (150, 130, 255),
+        TypeSpec("glowbold", "interbold", "intersemi", 176, 44,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=24),
+    ),
+    StyleInfo(
+        25, "便当盒", "浅灰底上一组圆角卡片：左边大图，右上标题块，右下两格小图", "主图横向滑换，小图错开轮换", 4, False, (88, 221, 163),
+        TypeSpec("glowbold", "interbold", "intersemi", 140, 36,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=20),
+    ),
+    StyleInfo(
+        26, "渐变", "高饱和渐变底，右边圆角大海报，左边白色粗标题", "海报纵向滑换", 3, True, (255, 108, 92),
+        TypeSpec("glowheavy", "interblack", "intersemi", 210, 50,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=26),
+    ),
+    StyleInfo(
+        27, "大字", "黑底超大标题，右下角一排海报", "整排海报左移换位", 5, False, (255, 92, 70),
+        TypeSpec("glowheavy", "interblack", "intersemi", 200, 46,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=24),
+    ),
 ]
 STYLE_COUNT = len(STYLE_CATALOG)
 
