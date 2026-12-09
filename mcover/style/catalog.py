@@ -130,6 +130,26 @@ STYLE_CATALOG = [
         TypeSpec("glowheavy", "interblack", "intersemi", 210, 54,
                  main_tracking=0.02, main_tracking_latin=-0.025, spacing=30),
     ),
+    StyleInfo(
+        16, "极简", "白纸细线，一大张海报和少量说明字，大量留白", "海报在框里缓缓上滑换下一张", 3, True, None,
+        TypeSpec("notolight", "intersemi", "intersemi", 150, 40,
+                 main_tracking=0.04, main_tracking_latin=0.02, sub_tracking=0.14, spacing=24),
+    ),
+    StyleInfo(
+        17, "杂志", "纸面排版，左侧期号和大标题，右侧一张带白边的照片", "照片里横向滑入下一张", 3, True, (188, 58, 46),
+        TypeSpec("serifblack", "dmserif", "intersemi", 200, 50,
+                 main_tracking=0.02, main_tracking_latin=-0.02, sub_tracking=0.12, spacing=28),
+    ),
+    StyleInfo(
+        18, "票根", "深色背景上的米色票根，左侧海报，右侧片名与条码", "海报纵向滑入换下一张", 3, False, (208, 168, 96),
+        TypeSpec("glowheavy", "interbold", "intersemi", 150, 38,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=22),
+    ),
+    StyleInfo(
+        19, "分屏", "左半纯色块放标题，右半整幅海报", "右半海报横向滑入替换", 3, True, (240, 180, 70),
+        TypeSpec("glowheavy", "interblack", "intersemi", 200, 50,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=26),
+    ),
 ]
 STYLE_COUNT = len(STYLE_CATALOG)
 

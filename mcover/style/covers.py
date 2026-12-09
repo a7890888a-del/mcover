@@ -1280,7 +1280,7 @@ def design_for(index):
     """按编号取风格。海报风格和画底图风格在别的模块里，用到时才导入，避免循环引用。"""
     if index in DESIGNS:
         return DESIGNS[index]
-    if index in (13, 14, 15):
+    if index >= 13:
         from mcover.style.design_covers import DESIGN_COVERS
         return DESIGN_COVERS[index]
     from mcover.style.poster_covers import POSTER_DESIGNS
