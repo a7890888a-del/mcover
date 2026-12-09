@@ -210,6 +210,26 @@ STYLE_CATALOG = [
         TypeSpec("serifblack", "dmserif", "intersemi", 190, 46,
                  main_tracking=0.02, main_tracking_latin=-0.02, spacing=24),
     ),
+    StyleInfo(
+        32, "库卡", "虚化剧照压暗 + 细雪，左上中文标题和英文小字，底下一排海报", "海报整排左移，细雪缓缓落下", 6, False, (240, 200, 120),
+        TypeSpec("glowbold", "interbold", "intersemi", 168, 38,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=20),
+    ),
+    StyleInfo(
+        33, "库卡·居中", "同库卡，标题居中，海报一排五张", "海报整排左移，细雪落下", 5, False, (240, 200, 120),
+        TypeSpec("glowbold", "interbold", "intersemi", 168, 38,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=20),
+    ),
+    StyleInfo(
+        34, "库卡·双排", "虚化剧照压暗 + 细雪，左上标题，两排海报", "海报两排整体左移，细雪落下", 10, False, (240, 200, 120),
+        TypeSpec("glowbold", "interbold", "intersemi", 150, 34,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=18),
+    ),
+    StyleInfo(
+        35, "库卡·白边", "虚化剧照压暗 + 细雪，一排带白边的海报", "海报整排左移，细雪落下", 5, False, (240, 200, 120),
+        TypeSpec("glowbold", "interbold", "intersemi", 168, 38,
+                 main_tracking=0.02, main_tracking_latin=-0.02, spacing=20),
+    ),
 ]
 STYLE_COUNT = len(STYLE_CATALOG)
 

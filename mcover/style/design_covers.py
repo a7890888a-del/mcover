@@ -1419,7 +1419,199 @@ class Fold(Cover):
         return self._static if not self.animated else self._compose(phase).convert("RGB")
 
 
+# ---------------------------------------------------------------- 风格 32-35：库卡
+
+EN_ALIASES = {
+    "电影": "Movies", "华语电影": "Chinese Movies", "外语电影": "Foreign Movies",
+    "动画电影": "Animated Movies", "纪录电影": "Documentaries",
+    "电视剧": "TV Series", "国产剧": "Chinese TV", "欧美剧": "Western TV",
+    "日韩剧": "JP-KR TV", "港台剧": "HK-TW TV", "东南亚剧": "Asian TV",
+    "动漫": "Anime", "国漫": "Chinese Anime", "日番": "Japanese Anime",
+    "日番欧美漫": "Anime & Cartoons", "欧美漫": "Western Animation",
+    "儿童": "Kids", "儿童剧": "Kids", "综艺": "Variety", "综艺剧": "Variety",
+    "纪录片": "Documentaries", "演唱会": "Concerts", "特摄剧": "Tokusatsu",
+    "音乐": "Music", "合集": "Collections", "收藏": "Favorites",
+}
+
+
+def _spaced(draw, xy, text, font, tracking, fill):
+    x, y = xy
+    for char in text:
+        draw.text((x, y), char, font=font, fill=fill)
+        x += font.getlength(char) + tracking
+
+
+class Library(Cover):
+    """Emby 那种库封面：虚化底图压暗，左上中文标题 + 英文小字，底下一排海报。"""
+
+    COLS = 6
+    ROWS = 1
+    ALIGN = "left"
+    BORDER = False
+    BAR = True
+    POSTER_ASPECT = 1.45
+    BOTTOM = 0.075
+    SNOW = True
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        base = self.picture(0).cover(self.size).filter(ImageFilter.GaussianBlur(max(1.5, 7 * s)))
+        base = ImageEnhance.Brightness(base).enhance(0.52).convert("RGBA")
+
+        scrim = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(scrim)
+        for y in range(height):
+            ratio = y / float(height)
+            bottom = 235 * max(0.0, (ratio - 0.30) / 0.70) ** 1.35
+            top = 70 * max(0.0, (0.4 - ratio) / 0.4) ** 1.1
+            draw.line([(0, y), (width, y)], fill=(0, 0, 0, int(bottom + top)))
+        base.alpha_composite(scrim)
+
+        margin = int(width * 0.045)
+        main_text = str(self.title[0] or "").strip()
+        sub_text = str(self.title[1] or "").strip()
+        if not sub_text or any('\u2e80' <= ch <= '\u9fff' for ch in sub_text):
+            sub_text = EN_ALIASES.get(main_text, "")
+
+        main_size = int(self.spec.main_size * s)
+        main_font = ImageFont.truetype(self.fonts[0], main_size)
+        max_w = width - margin * 2
+        while main_size > 16 and main_font.getlength(main_text) > max_w:
+            main_size -= 2
+            main_font = ImageFont.truetype(self.fonts[0], main_size)
+        sub_size = max(10, int(self.spec.sub_size * s))
+        sub_font = ImageFont.truetype(self.fonts[1], sub_size)
+        sub_tracking = sub_size * 0.10
+
+        title_y = int(height * 0.085)
+        draw = ImageDraw.Draw(base)
+        sub_y = title_y + int(main_size * 1.30)
+        sub_h = sub_font.getbbox("Hg")[3] - sub_font.getbbox("Hg")[1]
+        if self.ALIGN == "center":
+            draw.text((width / 2 + int(3 * s), title_y + int(5 * s)), main_text, font=main_font,
+                      fill=(0, 0, 0, 150), anchor="ma")
+            draw.text((width / 2, title_y), main_text, font=main_font, fill=(250, 250, 248, 255),
+                      anchor="ma")
+            if sub_text:
+                total = sum(sub_font.getlength(ch) for ch in sub_text) + sub_tracking * (len(sub_text) - 1)
+                _spaced(draw, (width / 2 - total / 2, sub_y), sub_text, sub_font, sub_tracking,
+                        (236, 232, 224, 210))
+        else:
+            draw.text((margin + int(3 * s), title_y + int(5 * s)), main_text, font=main_font,
+                      fill=(0, 0, 0, 150))
+            draw.text((margin, title_y), main_text, font=main_font, fill=(250, 250, 248, 255))
+            if sub_text:
+                _spaced(draw, (margin + int(2 * s), sub_y), sub_text, sub_font, sub_tracking,
+                        (236, 232, 224, 205))
+            if self.BAR:
+                bar_y = sub_y + sub_h + int(sub_size * 0.55)
+                draw.line([(margin, bar_y), (margin + int(width * 0.045), bar_y)],
+                          fill=tuple(self.accent or (240, 200, 120)) + (230,),
+                          width=max(2, int(3 * s)))
+
+        cols, rows = self.COLS, self.ROWS
+        gap = int(width * 0.012)
+        row_gap = int(height * 0.022)
+        max_w = (width - margin * 2 - gap * (cols - 1)) // cols
+        if rows == 1:
+            poster_w = max_w
+            poster_h = int(poster_w * self.POSTER_ASPECT)
+        else:
+            avail = int(height * (1 - self.BOTTOM) - height * 0.345) - row_gap * (rows - 1)
+            poster_h = max(40, avail // rows)
+            poster_w = min(max_w, int(poster_h / self.POSTER_ASPECT))
+        total_h = rows * poster_h + (rows - 1) * row_gap
+        total_w = cols * poster_w + gap * (cols - 1)
+        start_x = margin if rows == 1 else (width - total_w) // 2
+        top_y = height - int(height * self.BOTTOM) - total_h
+        self.radius = max(2, int(8 * s))
+        self.boxes, self.cards = [], []
+        for row in range(rows):
+            for col in range(cols):
+                x = start_x + col * (poster_w + gap)
+                y = top_y + row * (poster_h + row_gap)
+                box = (x, y, x + poster_w, y + poster_h)
+                self.boxes.append(box)
+                base.alpha_composite(shadow_layer(self.size, box, self.radius, int(12 * s), 0.5,
+                                                  int(5 * s)))
+                border = (255, 255, 255, 210) if self.BORDER else (255, 255, 255, 55)
+                base.alpha_composite(_plate((poster_w, poster_h), self.radius, (18, 18, 20), border,
+                                            max(1, int(2 * s if self.BORDER else 1 * s))), (x, y))
+                card_border = (255, 255, 255, 235) if self.BORDER else (255, 255, 255, 55)
+                card_width = max(1, int((4 if self.BORDER else 1) * s))
+                self.cards.append([_card(self, i, (poster_w, poster_h), self.radius,
+                                         card_border, card_width)
+                                   for i in range(self.count)])
+        rng = np.random.default_rng(48)
+        count = int(width * height / 5200) if self.SNOW else 0
+        self.snow = [
+            (rng.uniform(0, width), rng.uniform(0, height),
+             rng.uniform(0.8, 2.4) * max(0.6, s), rng.uniform(0.35, 1.0),
+             int(rng.integers(45, 190)))
+            for _ in range(count)
+        ]
+        self._bg = base
+        self._static = self._compose(0.0, animate=False)
+
+    def _snow_layer(self, phase):
+        if not self.snow:
+            return None
+        width, height = self.size
+        layer = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(layer)
+        drift = math.sin(phase * math.tau) * width * 0.012
+        for x, y, radius, speed, alpha in self.snow:
+            yy = (y + phase * height * 0.55 * speed) % (height + 16) - 8
+            xx = (x + drift * speed) % width
+            draw.ellipse([xx - radius, yy - radius, xx + radius, yy + radius],
+                         fill=(255, 255, 255, alpha))
+        return layer.filter(ImageFilter.GaussianBlur(max(0.5, 0.7 * self.s)))
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        total = self.COLS * self.ROWS
+        current, following, progress = beats(phase, self.count, hold=0.66, curve=ease_in_out)
+        if not animate:
+            progress = 0.0
+            following = current
+        step = self.boxes[1][0] - self.boxes[0][0] if len(self.boxes) > 1 else 0
+        for index, box in enumerate(self.boxes):
+            slot = index % self.COLS
+            row = index // self.COLS
+            base_index = (current + row * self.COLS + slot) % self.count
+            next_index = (following + row * self.COLS + slot) % self.count
+            _swap(canvas, self.cards[index], box, self.radius, progress, base_index, next_index,
+                  axis="x")
+        snow = self._snow_layer(phase if animate else 0.0)
+        if snow is not None:
+            canvas.alpha_composite(snow)
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
+class LibraryCenter(Library):
+    ALIGN = "center"
+    COLS = 5
+    BAR = False
+
+
+class LibraryDouble(Library):
+    ROWS = 2
+    COLS = 6
+    BOTTOM = 0.055
+
+
+class LibraryFrame(Library):
+    COLS = 5
+    BORDER = True
+    POSTER_ASPECT = 1.42
+    BOTTOM = 0.09
+
+
 DESIGN_COVERS = {13: Neon, 14: Film, 15: Geometric, 16: Minimal, 17: Magazine, 18: Ticket, 19: Split,
                  20: Cinema, 21: Spotlight, 22: Wall, 23: Vertical,
                  24: Glass, 25: Bento, 26: Gradient, 27: Type,
-                 28: Timeline, 29: Pip, 30: Palette, 31: Fold}
+                 28: Timeline, 29: Pip, 30: Palette, 31: Fold,
+                 32: Library, 33: LibraryCenter, 34: LibraryDouble, 35: LibraryFrame}

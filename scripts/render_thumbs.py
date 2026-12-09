@@ -21,7 +21,9 @@ TITLES = {1: ("动漫", "Anime"), 2: ("电影", "Movies"), 4: ("剧场版", "The
           16: ("极简", "MINIMAL"), 17: ("杂志", "MAGAZINE"), 18: ("票根", "TICKET"), 19: ("分屏", "SPLIT"),
           20: ("影院", "CINEMA"), 21: ("聚光", "SPOTLIGHT"), 22: ("海报墙", "WALL"), 23: ("竖排", "VERTICAL"),
           24: ("毛玻璃", "GLASS"), 25: ("便当盒", "BENTO"), 26: ("渐变", "GRADIENT"), 27: ("大字", "TYPE"),
-          28: ("时间轴", "TIMELINE"), 29: ("画中画", "PIP"), 30: ("色卡", "PALETTE"), 31: ("折页", "FOLD")}
+          28: ("时间轴", "TIMELINE"), 29: ("画中画", "PIP"), 30: ("色卡", "PALETTE"), 31: ("折页", "FOLD"),
+          32: ("电影", "Movies"), 33: ("动漫", "Anime"), 34: ("华语电影", "Chinese Movies"),
+          35: ("纪录片", "Documentaries")}
 STYLE_ART = {
     1: ["mononoke048", "chihiro020", "howl049", "majo011", "totoro036", "ponyo049"],
     2: ["laputa036", "chihiro043", "howl048", "totoro041", "mononoke010", "chihiro032"],
@@ -47,6 +49,11 @@ STYLE_ART = {
     29: ["howl044", "chihiro045", "mononoke010"],
     30: ["ponyo049", "chihiro043", "majo024"],
     31: ["howl048", "totoro041", "chihiro045"],
+    32: ["chihiro020", "howl044", "totoro036", "majo011", "laputa038", "ponyo049"],
+    33: ["chihiro045", "howl049", "totoro029", "majo024", "mononoke010"],
+    34: ["chihiro020", "howl044", "totoro036", "majo011", "laputa038", "ponyo049",
+         "chihiro043", "mononoke010", "howl048", "totoro041"],
+    35: ["howl049", "chihiro043", "totoro041", "mononoke010", "majo038"],
 }
 SIZE = (480, 270)
 FPS = 12
