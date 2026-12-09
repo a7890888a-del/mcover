@@ -16,13 +16,17 @@ from mcover.style.framing import load_pictures
 ART = Path(tempfile.gettempdir()) / "mcg-preview-art"
 GALLERY = "https://www.ghibli.jp/gallery/{}.jpg"
 TITLES = {1: ("动漫", "Anime"), 2: ("电影", "Movies"), 4: ("剧场版", "Theatrical"),
-          6: ("收藏", "Favorites"), 7: ("电影", "Movies")}
+          6: ("收藏", "Favorites"), 7: ("电影", "Movies"),
+          13: ("霓虹", "NEON"), 14: ("胶片", "FILM"), 15: ("构成", "FORM")}
 STYLE_ART = {
     1: ["mononoke048", "chihiro020", "howl049", "majo011", "totoro036", "ponyo049"],
     2: ["laputa036", "chihiro043", "howl048", "totoro041", "mononoke010", "chihiro032"],
     4: ["howl044", "chihiro045", "majo024", "mononoke033", "totoro036", "laputa004"],
     6: ["chihiro042", "totoro029", "howl049", "mononoke048", "majo011", "ponyo005"],
     7: ["howl049", "chihiro043", "totoro041", "mononoke010", "majo038", "ponyo049"],
+    13: ["chihiro020", "howl049", "totoro036", "majo011"],
+    14: ["howl044", "chihiro045", "majo024"],
+    15: ["chihiro043", "totoro041", "mononoke010", "ponyo049"],
 }
 SIZE = (480, 270)
 FPS = 12

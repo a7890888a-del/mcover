@@ -1277,9 +1277,12 @@ DESIGNS = {1: Gallery, 2: Titan, 3: NotFound, 4: Trailer, 5: Surround, 6: Depth,
 
 
 def design_for(index):
-    """按编号取风格。海报风格在另一个模块里，它要用这里的工具函数，所以用到时才导入。"""
+    """按编号取风格。海报风格和画底图风格在别的模块里，用到时才导入，避免循环引用。"""
     if index in DESIGNS:
         return DESIGNS[index]
+    if index in (13, 14, 15):
+        from mcover.style.design_covers import DESIGN_COVERS
+        return DESIGN_COVERS[index]
     from mcover.style.poster_covers import POSTER_DESIGNS
     return POSTER_DESIGNS[index]
 

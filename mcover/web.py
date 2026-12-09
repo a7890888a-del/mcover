@@ -36,7 +36,7 @@ SCHEDULE_FILE = DATA_DIR / "schedule.json"
 MAX_POSTERS = 16
 MAX_IMAGE_BYTES = 24 * 1024 * 1024
 
-app = FastAPI(title="动态封面工坊 · 独立版", version="1.3.3")
+app = FastAPI(title="动态封面工坊 · 独立版", version="1.4.0")
 _slots = threading.Semaphore(2)
 
 
