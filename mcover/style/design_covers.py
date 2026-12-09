@@ -6,7 +6,7 @@
 import math
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 from mcover.style.covers import (
     Cover, INK,
@@ -573,4 +573,265 @@ class Split(Cover):
         return self._static if not self.animated else self._compose(phase).convert("RGB")
 
 
-DESIGN_COVERS = {13: Neon, 14: Film, 15: Geometric, 16: Minimal, 17: Magazine, 18: Ticket, 19: Split}
+# ---------------------------------------------------------------- 风格 20：影院
+
+
+class Cinema(Cover):
+    """整幅虚化剧照压暗，左上大标题，底下一排海报整体左移换位。"""
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        accent = tuple(self.accent or (235, 200, 120))
+        ground = self.picture(0).cover(self.size).filter(ImageFilter.GaussianBlur(max(2.0, 9 * s)))
+        ground = ImageEnhance.Brightness(ground).enhance(0.48).convert("RGBA")
+        shade = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(shade)
+        for y in range(height):
+            ratio = y / float(height)
+            alpha = int(175 * max(0.0, (ratio - 0.30) / 0.70) ** 1.5 + 80 * max(0.0, (0.35 - ratio) / 0.35) ** 1.2)
+            draw.line([(0, y), (width, y)], fill=(0, 0, 0, alpha))
+        ground.alpha_composite(shade)
+
+        block, block_margin, _ink = self.title_block(width * 0.52, sub_style="tag",
+                                                     shadow=self.text_shadow(170))
+        ground.alpha_composite(block, (int(width * 0.06) - block_margin,
+                                       int(height * 0.095) - block_margin))
+        draw = ImageDraw.Draw(ground)
+        draw.line([(int(width * 0.062), int(height * 0.085)),
+                   (int(width * 0.062) + int(width * 0.08), int(height * 0.085))],
+                  fill=accent + (240,), width=max(2, int(4 * s)))
+
+        self.poster_h = int(height * 0.215)
+        self.poster_w = int(self.poster_h * 0.70)
+        self.gap = int(width * 0.014)
+        self.radius = int(9 * s)
+        total = self.poster_w * 5 + self.gap * 4
+        self.start_x = int((width - total) / 2)
+        self.row_y = height - int(height * 0.085) - self.poster_h
+        for slot in range(5):
+            x = self.start_x + slot * (self.poster_w + self.gap)
+            box = (x, self.row_y, x + self.poster_w, self.row_y + self.poster_h)
+            ground.alpha_composite(shadow_layer(self.size, box, self.radius, int(12 * s), 0.6,
+                                                int(6 * s)))
+            ground.alpha_composite(_plate((self.poster_w, self.poster_h), self.radius, (14, 14, 16),
+                                          (255, 255, 255, 70), max(1, int(1 * s))), (x, self.row_y))
+        self.cards = [_card(self, index, (self.poster_w, self.poster_h), self.radius,
+                            (255, 255, 255, 55), max(1, int(1 * s)))
+                      for index in range(self.count)]
+        self._bg = ground
+        self._static = self._compose(0.0, animate=False)
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        current, following, progress = beats(phase, self.count, hold=0.64, curve=ease_in_out)
+        if not animate:
+            current, following, progress = 0, 0, 0.0
+        step = self.poster_w + self.gap
+        for slot in range(5):
+            index = (current + slot) % self.count
+            nxt = (following + slot) % self.count
+            x = self.start_x + slot * step
+            box = (x, self.row_y, x + self.poster_w, self.row_y + self.poster_h)
+            _swap(canvas, self.cards, box, self.radius, progress, index, nxt, axis="x")
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
+# ---------------------------------------------------------------- 风格 21：聚光
+
+
+class Spotlight(Cover):
+    """黑底一束聚光，左边一张带白边的大海报，右边片名，海报淡入淡出。"""
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        accent = tuple(self.accent or (232, 196, 128))
+        base = _gradient(self.size, (6, 6, 8), (16, 16, 20)).convert("RGBA")
+        base.alpha_composite(_glow(self.size, (int(width * 0.32), int(height * 0.42)),
+                                   int(width * 0.34), (255, 240, 210), int(34 * self.ratio)))
+
+        poster_h = int(height * 0.68)
+        poster_w = int(poster_h * 0.70)
+        x0, y0 = int(width * 0.075), int(height * 0.16)
+        self.box = (x0, y0, x0 + poster_w, y0 + poster_h)
+        self.radius = max(2, int(2 * s))
+        base.alpha_composite(shadow_layer(self.size, self.box, self.radius, int(30 * s), 0.65,
+                                          int(14 * s)))
+        base.alpha_composite(_plate((poster_w, poster_h), self.radius, (10, 10, 12),
+                                    (245, 240, 230, 235), max(1, int(2 * s))), (x0, y0))
+
+        text_x = int(width * 0.50)
+        small = ImageFont.load_default(size=max(9, int(13 * s)))
+        draw = ImageDraw.Draw(base)
+        draw.text((text_x, int(height * 0.245)), "NOW SHOWING", font=small,
+                  fill=accent + (220,))
+        block, block_margin, _ink = self.title_block(width * 0.42, sub_style="text",
+                                                     shadow=self.text_shadow(120))
+        base.alpha_composite(block, (text_x - block_margin, int(height * 0.30) - block_margin))
+        draw = ImageDraw.Draw(base)
+        draw.line([(text_x, int(height * 0.66)), (text_x + int(width * 0.10), int(height * 0.66))],
+                  fill=accent + (200,), width=max(1, int(2 * s)))
+        draw.text((text_x, int(height * 0.70)), "MCOVER COLLECTION", font=small,
+                  fill=(220, 216, 208, 130))
+
+        self.cards = [_card(self, index, (poster_w, poster_h), self.radius, None, 0)
+                      for index in range(self.count)]
+        self._bg = base
+        self._static = self._compose(0.0, animate=False)
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        current, following, progress = beats(phase, self.count, hold=0.70, curve=ease_in_out)
+        if not animate:
+            current, following, progress = 0, 0, 0.0
+        width, height = self.box[2] - self.box[0], self.box[3] - self.box[1]
+        layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        first = self.cards[current].convert("RGBA")
+        second = self.cards[following].convert("RGBA")
+        blended = Image.blend(first.convert("RGB"), second.convert("RGB"), progress).convert("RGBA")
+        layer.paste(blended, (0, 0), rounded_mask((width, height), self.radius))
+        canvas.alpha_composite(layer, (self.box[0], self.box[1]))
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
+# ---------------------------------------------------------------- 风格 22：海报墙
+
+
+class Wall(Cover):
+    """深色墙面上 4x2 张海报，各自错开时间纵向替换，底部一行小字。"""
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        accent = tuple(self.accent or (120, 200, 255))
+        base = _gradient(self.size, (10, 10, 12), (20, 20, 24)).convert("RGBA")
+        draw = ImageDraw.Draw(base)
+
+        cols, rows = 4, 2
+        margin_x = int(width * 0.045)
+        gap_x, gap_y = int(width * 0.012), int(height * 0.022)
+        grid_top = int(height * 0.205)
+        grid_bottom = int(height * 0.955)
+        cell_h = (grid_bottom - grid_top - gap_y * (rows - 1)) // rows
+        cell_w = int(cell_h / 1.42)
+        total_w = cell_w * cols + gap_x * (cols - 1)
+        start_x = (width - total_w) // 2
+        top = grid_top
+        self.radius = int(6 * s)
+        self.boxes, self.cards = [], []
+        for row in range(rows):
+            for col in range(cols):
+                x = start_x + col * (cell_w + gap_x)
+                y = top + row * (cell_h + gap_y)
+                box = (x, y, x + cell_w, y + cell_h)
+                self.boxes.append(box)
+                base.alpha_composite(shadow_layer(self.size, box, self.radius, int(12 * s), 0.5,
+                                                  int(5 * s)))
+                base.alpha_composite(_plate((cell_w, cell_h), self.radius, (16, 16, 18),
+                                            (255, 255, 255, 45), max(1, int(1 * s))), (x, y))
+                self.cards.append([_card(self, i, (cell_w, cell_h), self.radius,
+                                         (255, 255, 255, 40), max(1, int(1 * s)))
+                                   for i in range(self.count)])
+
+        block, block_margin, _ink = self.title_block(width * 0.36, sub_style="tag",
+                                                     shadow=self.text_shadow(140))
+        base.alpha_composite(block, (margin_x - block_margin, int(height * 0.035) - block_margin))
+        draw.line([(width - margin_x - int(width * 0.10), int(height * 0.055)),
+                   (width - margin_x, int(height * 0.055))],
+                  fill=accent + (230,), width=max(2, int(3 * s)))
+
+        self._bg = base
+        self._static = self._compose(0.0, animate=False)
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        for index, box in enumerate(self.boxes):
+            if animate:
+                local = (phase + index * 0.11) % 1.0
+                cur, nxt, progress = beats(local, self.count, hold=0.72, curve=ease_in_out)
+            else:
+                cur, nxt, progress = index % self.count, index % self.count, 0.0
+            _swap(canvas, self.cards[index], box, self.radius, progress, cur, nxt, axis="y")
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
+# ---------------------------------------------------------------- 风格 23：竖排
+
+
+class Vertical(Cover):
+    """米色纸面上竖排片名，右侧一张带白边的竖版海报，向上滑换。"""
+
+    def prepare(self):
+        width, height, s = self.W, self.H, self.s
+        accent = tuple(self.accent or (176, 56, 44))
+        base = _paper(self.size, (244, 239, 227), 3.5).convert("RGBA")
+        draw = ImageDraw.Draw(base)
+
+        poster_h = int(height * 0.80)
+        poster_w = int(poster_h * 0.70)
+        x0 = width - int(width * 0.075) - poster_w
+        y0 = int(height * 0.10)
+        self.box = (x0, y0, x0 + poster_w, y0 + poster_h)
+        self.radius = max(2, int(2 * s))
+        base.alpha_composite(shadow_layer(self.size, self.box, self.radius, int(24 * s), 0.30,
+                                          int(12 * s)))
+        base.paste((252, 250, 244, 255), (x0 - int(width * 0.010), y0 - int(height * 0.012),
+                                          self.box[2] + int(width * 0.010),
+                                          self.box[3] + int(height * 0.012)))
+        base.alpha_composite(_plate((poster_w, poster_h), self.radius, (235, 232, 225), None, 0),
+                             (x0, y0))
+
+        main_text = str(self.title[0] or "").strip()
+        font = ImageFont.truetype(self.fonts[0], int(height * 0.115))
+        step = int(height * 0.132)
+        x = int(width * 0.195)
+        y = int(height * 0.10)
+        draw.line([(int(width * 0.140), int(height * 0.10)),
+                   (int(width * 0.140), int(height * 0.10) + step * min(6, max(1, len(main_text))) - int(height * 0.02))],
+                  fill=accent + (220,), width=max(1, int(3 * s)))
+        for char in main_text[:6]:
+            draw.text((x, y), char, font=font, fill=INK + (255,), anchor="ma")
+            y += step
+        draw.line([(int(width * 0.195), y + int(height * 0.02)),
+                   (int(width * 0.195), y + int(height * 0.085))],
+                  fill=(30, 28, 26, 120), width=max(1, int(1 * s)))
+
+        small = ImageFont.load_default(size=max(9, int(13 * s)))
+        draw.line([(int(width * 0.075), int(height * 0.858)), (int(width * 0.075) + int(width * 0.09),
+                                                             int(height * 0.858))],
+                  fill=(30, 28, 26, 150), width=max(1, int(1 * s)))
+        draw.text((int(width * 0.075), int(height * 0.875)), "VERTICAL · MCOVER",
+                  font=small, fill=(30, 28, 26, 150))
+        seal = int(width * 0.048)
+        seal_y = int(height * 0.72)
+        draw.rectangle([int(width * 0.078), seal_y, int(width * 0.078) + seal, seal_y + seal],
+                       fill=accent + (235,))
+        draw.text((int(width * 0.078) + seal // 2, seal_y + seal // 2), "MC",
+                  font=small, fill=(250, 246, 238, 255), anchor="mm")
+
+        self.cards = [_card(self, index, (poster_w, poster_h), self.radius, None, 0)
+                      for index in range(self.count)]
+        self._bg = base
+        self._static = self._compose(0.0, animate=False)
+
+    def _compose(self, phase, animate=True):
+        canvas = self._bg.copy()
+        current, following, progress = beats(phase, self.count, hold=0.68, curve=ease_in_out)
+        if not animate:
+            current, following, progress = 0, 0, 0.0
+        _swap(canvas, self.cards, self.box, self.radius, progress, current, following, axis="y")
+        return canvas
+
+    def frame(self, phase):
+        return self._static if not self.animated else self._compose(phase).convert("RGB")
+
+
+DESIGN_COVERS = {13: Neon, 14: Film, 15: Geometric, 16: Minimal, 17: Magazine, 18: Ticket, 19: Split,
+                 20: Cinema, 21: Spotlight, 22: Wall, 23: Vertical}

@@ -36,7 +36,7 @@ SCHEDULE_FILE = DATA_DIR / "schedule.json"
 MAX_POSTERS = 16
 MAX_IMAGE_BYTES = 24 * 1024 * 1024
 
-app = FastAPI(title="动态封面工坊 · 独立版", version="1.6.0")
+app = FastAPI(title="动态封面工坊 · 独立版", version="1.7.0")
 _slots = threading.Semaphore(2)
 
 
@@ -253,7 +253,7 @@ def styles():
             "poster": item.poster,
             "motion": item.motion,
             "accent": list(item.accent) if item.accent else None,
-            "thumb": f"/static/examples/style_{item.index}.webp?v=160" if thumb.exists() else "",
+            "thumb": f"/static/examples/style_{item.index}.webp?v=170" if thumb.exists() else "",
         })
     return {"styles": result}
 

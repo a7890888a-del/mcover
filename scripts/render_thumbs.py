@@ -18,7 +18,8 @@ GALLERY = "https://www.ghibli.jp/gallery/{}.jpg"
 TITLES = {1: ("动漫", "Anime"), 2: ("电影", "Movies"), 4: ("剧场版", "Theatrical"),
           6: ("收藏", "Favorites"), 7: ("电影", "Movies"),
           13: ("霓虹", "NEON"), 14: ("胶片", "FILM"), 15: ("构成", "FORM"),
-          16: ("极简", "MINIMAL"), 17: ("杂志", "MAGAZINE"), 18: ("票根", "TICKET"), 19: ("分屏", "SPLIT")}
+          16: ("极简", "MINIMAL"), 17: ("杂志", "MAGAZINE"), 18: ("票根", "TICKET"), 19: ("分屏", "SPLIT"),
+          20: ("影院", "CINEMA"), 21: ("聚光", "SPOTLIGHT"), 22: ("海报墙", "WALL"), 23: ("竖排", "VERTICAL")}
 STYLE_ART = {
     1: ["mononoke048", "chihiro020", "howl049", "majo011", "totoro036", "ponyo049"],
     2: ["laputa036", "chihiro043", "howl048", "totoro041", "mononoke010", "chihiro032"],
@@ -32,6 +33,10 @@ STYLE_ART = {
     17: ["howl048", "chihiro043", "mononoke010"],
     18: ["totoro036", "ponyo049", "laputa038"],
     19: ["howl044", "majo024", "chihiro045"],
+    20: ["howl044", "chihiro020", "totoro036", "majo011", "laputa038", "ponyo049"],
+    21: ["howl049", "chihiro043", "mononoke010"],
+    22: ["chihiro020", "howl044", "totoro036", "majo011", "laputa038", "ponyo049", "chihiro043", "mononoke010"],
+    23: ["totoro041", "chihiro045", "howl048"],
 }
 SIZE = (480, 270)
 FPS = 12
