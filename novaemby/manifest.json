@@ -1,0 +1,121 @@
+{
+  "id": "mcover",
+  "name": "封面工坊",
+  "version": "0.1.0",
+  "protocol": 1,
+  "description": "给 NovaEmby 媒体库换封面：在左侧「插件」菜单内嵌 mcover 封面工坊网页（35 款动态封面、27 款字体、选图模式），支持一键给全部媒体库换封面，并提供「全部媒体库换封面」计划任务。",
+  "author": "mcover",
+  "homepage": "https://github.com/a7890888a-del/mcover",
+  "minServerVersion": "0.17.0",
+  "entry": {
+    "linux/amd64": "bin/mcover-linux-amd64",
+    "linux/arm64": "bin/mcover-linux-arm64"
+  },
+  "routes": [
+    { "method": "GET", "path": "/api/mcover/page", "auth": "admin" },
+    { "method": "GET", "path": "/api/mcover/status", "auth": "admin", "timeoutSec": 20 },
+    { "method": "POST", "path": "/api/mcover/refresh", "auth": "admin", "timeoutSec": 30 },
+    { "method": "GET", "path": "/api/mcover/refresh/{id}", "auth": "admin", "timeoutSec": 20 },
+    { "method": "POST", "path": "/api/mcover/refresh/{id}/cancel", "auth": "admin", "timeoutSec": 20 }
+  ],
+  "page": {
+    "title": "封面工坊",
+    "path": "/api/mcover/page",
+    "icon": "image"
+  },
+  "memoryLimitMb": 64,
+  "config": [
+    {
+      "key": "mcoverUrl",
+      "type": "string",
+      "label": "封面工坊地址",
+      "description": "mcover 服务的地址，例如 http://192.168.1.122:8031。插件页面用它嵌入封面工坊网页，一键换封面和计划任务也调用它。",
+      "default": "http://192.168.1.122:8031",
+      "required": true,
+      "maxLength": 200,
+      "placeholder": "http://192.168.1.122:8031"
+    },
+    {
+      "key": "embyUrl",
+      "type": "string",
+      "label": "媒体服务器地址",
+      "description": "mcover 从这个地址取海报并写回封面，例如 NovaEmby 的 http://192.168.1.122:8099。必须是 mcover 所在机器能访问到的地址。",
+      "default": "",
+      "maxLength": 200,
+      "placeholder": "http://192.168.1.122:8099"
+    },
+    {
+      "key": "apiKey",
+      "type": "secret",
+      "label": "Emby API 密钥",
+      "description": "在 NovaEmby「API 密钥」里新建一个密钥后粘贴到这里。mcover 用它读取媒体库并写回封面。",
+      "maxLength": 200
+    },
+    {
+      "key": "style",
+      "type": "int",
+      "label": "封面风格",
+      "description": "风格编号 1–35，编号对照封面工坊网页里的风格卡片（默认 32「库卡」）。",
+      "default": 32,
+      "min": 1,
+      "max": 35
+    },
+    {
+      "key": "pickMode",
+      "type": "select",
+      "label": "选图模式",
+      "description": "从媒体库里挑哪些海报。",
+      "default": "recent",
+      "options": [
+        { "value": "recent", "label": "最近上映 / 最近更新" },
+        { "value": "hot", "label": "最热（按播放次数）" },
+        { "value": "popular", "label": "热门（按评分）" },
+        { "value": "random", "label": "随机" }
+      ]
+    },
+    {
+      "key": "animated",
+      "type": "bool",
+      "label": "动态 GIF",
+      "description": "打开生成动态封面（更慢、更大），关闭生成静态 JPEG。",
+      "default": true
+    },
+    {
+      "key": "width",
+      "type": "int",
+      "label": "封面宽",
+      "description": "封面宽度（像素）。",
+      "default": 640,
+      "min": 200,
+      "max": 3840
+    },
+    {
+      "key": "height",
+      "type": "int",
+      "label": "封面高",
+      "description": "封面高度（像素）。",
+      "default": 360,
+      "min": 120,
+      "max": 2160
+    },
+    {
+      "key": "mainFont",
+      "type": "string",
+      "label": "主标题字体",
+      "description": "字体 key（留空则跟随风格），例如 zcoolkuaile（站酷快乐体）、serifblack、wenkai。",
+      "default": "",
+      "maxLength": 40
+    }
+  ],
+  "tasks": [
+    {
+      "key": "Refresh",
+      "name": "封面工坊：全部媒体库换封面",
+      "description": "调用封面工坊的「一键应用到全部媒体库」，用配置里的风格、选图模式、尺寸给每个媒体库生成封面并写回。",
+      "defaultEnabled": false,
+      "defaultTriggers": [
+        { "type": "daily", "time": "04:30" }
+      ]
+    }
+  ]
+}
