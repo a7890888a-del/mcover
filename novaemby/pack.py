@@ -20,10 +20,10 @@ def main():
     os.makedirs(os.path.dirname(out), exist_ok=True)
     entries = [("manifest.json", "manifest.json", 0o644)]
     for plat, rel in m["entry"].items():
-        src = os.path.join(ROOT, rel)
+        src = os.path.join(ROOT, "dist", rel)
         if not os.path.exists(src):
             raise SystemExit(f"缺少 {rel}（{plat}），先编译：sh build.sh")
-        entries.append((rel, rel, 0o755))
+        entries.append((os.path.join("dist", rel), rel, 0o755))
 
     fixed = (2026, 12, 20, 0, 0, 0)  # 固定时间，同样输入得到同样 zip
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

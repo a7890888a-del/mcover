@@ -2,16 +2,16 @@
 
 把 mcover（封面工坊）接进 [NovaEmby](https://github.com/Mzxya/novaemby-plugins) 的「插件」菜单：内嵌封面工坊网页、一键给全部媒体库换封面，并提供 NovaEmby 计划任务。
 
-插件 ID `mcover`，版本 `0.1.0`，协议 1，NovaEmby ≥ 0.17.0。
+插件 ID `mcover`，版本 `0.1.1`，协议 1，NovaEmby ≥ 0.17.0。
 
 ## 安装
 
-**上传 zip（推荐）**：NovaEmby 控制台 → 插件 → 上传安装，选 `dist/mcover-0.1.0.zip`，勾选「我了解风险」。或者用接口：
+**上传 zip（推荐）**：NovaEmby 控制台 → 插件 → 上传安装，选 `dist/mcover-0.1.1.zip`，勾选「我了解风险」。或者用接口：
 
 ```bash
 curl -X POST "http://192.168.1.122:8099/api/v1/admin/plugin/upload?confirmUnsigned=true" \
   -H "X-Emby-Token: <管理员 API 密钥>" -H "Content-Type: application/zip" \
-  --data-binary @dist/mcover-0.1.0.zip
+  --data-binary @dist/mcover-0.1.1.zip
 ```
 
 > NovaEmby 的插件功能需要激活；没激活时插件状态是 `unlicensed`，装不上也跑不起来。
@@ -66,7 +66,7 @@ novaemby/
   sdk/                   NovaEmby 插件 SDK（来自 Mzxya/novaemby-plugins）
   build.sh               编译 + 打包（Docker 里的 golang 镜像）
   pack.py                打 zip
-  dist/mcover-0.1.0.zip  成品（上传到 NovaEmby 用这个）
+  dist/mcover-0.1.1.zip  成品（上传到 NovaEmby 用这个）
 ```
 
 重新打包：

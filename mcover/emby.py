@@ -324,15 +324,28 @@ PICK_MODES = {
 
 
 def _user_id(base, api_key):
-    """取当前 API Key 对应的用户 ID，最热排序需要 UserId。"""
+    """取当前 API Key 对应的用户 ID，最热排序需要 UserId。
+
+    Emby 的 /Users/Me 认 API Key；NovaEmby 的 API Key 没绑定用户会回 400，
+    这时退一步用管理员接口 /Users 取第一个用户（NovaEmby 认 X-Emby-Token）。
+    """
     if base in _USER_IDS:
         return _USER_IDS[base]
+    user_id = ""
     try:
         _status, _ctype, body = _request(base, api_key, "/Users/Me", timeout=15)
         data = json.loads(body.decode("utf-8"))
         user_id = data.get("Id") or ""
     except EmbyError:
         user_id = ""
+    if not user_id:
+        try:
+            _status, _ctype, body = _request(base, api_key, "/Users", timeout=15)
+            users = json.loads(body.decode("utf-8"))
+            if isinstance(users, list) and users:
+                user_id = str(users[0].get("Id") or "")
+        except EmbyError:
+            user_id = ""
     _USER_IDS[base] = user_id
     return user_id
 
